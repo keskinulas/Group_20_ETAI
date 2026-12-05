@@ -1,1 +1,4 @@
 .venv/
+*.pdf
+*.png
+output/architecture/project_architecture_guide.docx
