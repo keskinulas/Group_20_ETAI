@@ -76,6 +76,10 @@ cleaning:
     - Total Liquido
   drop_exact_train_duplicates: true
 
+feature_engineering:
+  train_output_path: data/processed/train_with_features.csv
+  test_output_path: data/processed/test_with_features.csv
+
 outputs:
   model_dir: models
   output_dir: outputs

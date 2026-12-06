@@ -1,0 +1,129 @@
+import unittest
+
+import pandas as pd
+
+from src.features import build_feature_matrix, engineer_features
+from src.preprocessing import clean_dataset, merge_with_clientes
+
+
+class FeatureEngineeringTests(unittest.TestCase):
+    def test_ratio_features_preserve_missing_values_and_use_plus_one(self) -> None:
+        frame = pd.DataFrame(
+            {
+                "spend_90d": [90.0, None],
+                "spend_365d": [300.0, 100.0],
+                "purchase_count_90d": [9.0, 1.0],
+                "purchase_count_365d": [30.0, 10.0],
+                "prior_mean_gap_days": [30.0, None],
+                "days_since_previous_purchase": [60.0, 5.0],
+                "prior_std_gap_days": [10.0, None],
+            }
+        )
+
+        featured = engineer_features(frame)
+
+        self.assertEqual(featured.loc[0, "spend_90d_share_of_365d"], 90.0 / 301.0)
+        self.assertEqual(
+            featured.loc[0, "purchase_count_90d_share_of_365d"], 9.0 / 31.0
+        )
+        self.assertTrue(pd.isna(featured.loc[1, "spend_90d_share_of_365d"]))
+        self.assertTrue(pd.isna(featured.loc[1, "relative_recency_ratio"]))
+
+    def test_calendar_and_historical_features_are_row_wise(self) -> None:
+        frame = pd.DataFrame(
+            {
+                "purchase_date": ["2024-01-01", "2024-04-15", None],
+                "prior_max_purchase_value": [200.0, 400.0, 100.0],
+                "prior_min_purchase_value": [50.0, 100.0, 25.0],
+                "prior_mean_purchase_value": [100.0, 200.0, 50.0],
+                "prior_std_purchase_value": [30.0, 60.0, 10.0],
+                "Total Liquido": [150.0, 300.0, 75.0],
+            }
+        )
+
+        featured = engineer_features(frame)
+
+        self.assertEqual(featured.loc[0, "purchase_month"], 1)
+        self.assertEqual(featured.loc[0, "purchase_quarter"], 1)
+        self.assertEqual(featured.loc[0, "purchase_dayofweek"], 0)
+        self.assertEqual(featured.loc[1, "historical_ticket_range"], 300.0)
+        self.assertEqual(featured.loc[0, "liquido_vs_historical_max"], 150.0 / 201.0)
+
+    def test_feature_matrix_excludes_ids_noise_dates_and_targets(self) -> None:
+        frame = pd.DataFrame(
+            {
+                "ID": ["1"],
+                "customer_id": ["100"],
+                "purchase_date": ["2024-01-01"],
+                "random_noise": [0.1],
+                "repeat_purchase_90d": [1],
+                "spend_next_90d": [25.0],
+                "spend_90d": [100.0],
+            }
+        )
+
+        matrix = build_feature_matrix(frame)
+        excluded = {
+            "ID",
+            "customer_id",
+            "purchase_date",
+            "random_noise",
+            "repeat_purchase_90d",
+            "spend_next_90d",
+        }
+
+        self.assertTrue(excluded.isdisjoint(matrix.columns))
+        self.assertIn("purchase_month", matrix.columns)
+
+
+class CleaningProtocolTests(unittest.TestCase):
+    def test_customer_merge_deduplicates_and_preserves_split_rows(self) -> None:
+        split = pd.DataFrame(
+            {
+                "customer_id": ["1", "2", "3"],
+                "municipality": ["A", "B", "C"],
+            }
+        )
+        clientes = pd.DataFrame(
+            {
+                "customer_id": ["1", "1", "2"],
+                "municipality": ["Client A", "Client A", "Client B"],
+            }
+        )
+
+        merged = merge_with_clientes(split, clientes)
+
+        self.assertEqual(len(merged), len(split))
+        self.assertIn("municipality_cli", merged.columns)
+        self.assertTrue(merged["municipality_cli"].isna().sum() == 1)
+
+    def test_applies_historical_and_temporal_row_rules(self) -> None:
+        frame = pd.DataFrame(
+            {
+                "prior_mean_purchase_value": [-10.0, 500.0],
+                "prior_max_purchase_value": [20.0, 100.0],
+                "prior_total_spend": [100.0, 200.0],
+                "prior_purchase_count": [10.0, 2.0],
+                "days_since_previous_purchase": [-4.0, 20.0],
+                "spend_365d": [100.0, -1.0],
+                "spend_180d": [50.0, 200.0],
+            }
+        )
+        config = {
+            "placeholder_tokens": [""],
+            "numeric_text_columns": [],
+            "categorical_columns": [],
+            "canonical_categories": {},
+            "validity_rules": {},
+            "redundant_columns": [],
+        }
+
+        cleaned = clean_dataset(frame, config)
+
+        self.assertEqual(cleaned.loc[0, "prior_mean_purchase_value"], 10.0)
+        self.assertTrue(pd.isna(cleaned.loc[0, "days_since_previous_purchase"]))
+        self.assertTrue(pd.isna(cleaned.loc[1, "spend_365d"]))
+
+
+if __name__ == "__main__":
+    unittest.main()

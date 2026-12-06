@@ -4,7 +4,11 @@ from pathlib import Path
 import pandas as pd
 import yaml
 
-from .preprocessing import clean_dataset, preprocess_customer_dataset
+from .preprocessing import (
+    clean_dataset,
+    merge_with_clientes,
+    preprocess_customer_dataset,
+)
 
 
 PROJECT_ROOT = Path(__file__).resolve().parents[1]
@@ -71,22 +75,29 @@ def clean_csv_files(config_path: Path) -> dict[Path, int]:
     if required_purchase_fields:
         train = train.dropna(subset=required_purchase_fields, how="all")
 
-    cleaned_files = {
-        train_output: clean_dataset(train, cleaning),
-        test_output: clean_dataset(test, cleaning),
-    }
+    cleaned_clients = None
     if customers_path is not None and customers_path.exists():
         customer_id_column = data["customer_id_column"]
         customers = pd.read_csv(
             customers_path,
             dtype={customer_id_column: "string"},
         )
-        cleaned_files[customers_output] = preprocess_customer_dataset(
+        cleaned_clients = preprocess_customer_dataset(
             customers,
             {
                 **cleaning,
                 "customer_id_column": customer_id_column,
             },
+        )
+        train = merge_with_clientes(
+            train,
+            customers,
+            customer_id_column,
+        )
+        test = merge_with_clientes(
+            test,
+            customers,
+            customer_id_column,
         )
     elif customers_path is not None and data.get("use_customers", False):
         raise FileNotFoundError(
@@ -97,6 +108,13 @@ def clean_csv_files(config_path: Path) -> dict[Path, int]:
             "Customer dataset not found; skipping optional input: %s",
             customers_path,
         )
+
+    cleaned_files = {
+        train_output: clean_dataset(train, cleaning),
+        test_output: clean_dataset(test, cleaning),
+    }
+    if cleaned_clients is not None:
+        cleaned_files[customers_output] = cleaned_clients
 
     for path, frame in cleaned_files.items():
         path.parent.mkdir(parents=True, exist_ok=True)

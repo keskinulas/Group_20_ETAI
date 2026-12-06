@@ -1,0 +1,174 @@
+from pathlib import Path
+
+import pandas as pd
+import yaml
+
+
+PROJECT_ROOT = Path(__file__).resolve().parents[1]
+
+
+EXCLUDED_FEATURE_COLUMNS = [
+    "ID",
+    "customer_id",
+    "purchase_date",
+    "random_noise",
+    "repeat_purchase_90d",
+    "spend_next_90d",
+]
+
+
+def _ratio(numerator: pd.Series, denominator: pd.Series) -> pd.Series:
+    """Compute a row-wise ratio while preserving structural missing values."""
+    return numerator / (denominator + 1)
+
+
+def engineer_features(frame: pd.DataFrame) -> pd.DataFrame:
+    """Add the 90d/365d and current-order features specified for both splits."""
+    featured = frame.copy()
+
+    def series(column: str) -> pd.Series:
+        if column not in featured.columns:
+            return pd.Series(pd.NA, index=featured.index, dtype="Float64")
+        return pd.to_numeric(featured[column], errors="coerce")
+
+    spend_90d = series("spend_90d")
+    spend_365d = series("spend_365d")
+    purchase_count_90d = series("purchase_count_90d")
+    purchase_count_365d = series("purchase_count_365d")
+    prior_total_spend = series("prior_total_spend")
+    prior_purchase_count = series("prior_purchase_count")
+    days_since_previous_purchase = series("days_since_previous_purchase")
+    prior_mean_gap_days = series("prior_mean_gap_days")
+    prior_std_gap_days = series("prior_std_gap_days")
+    customer_tenure_days = series("customer_tenure_days")
+    prior_mean_purchase_value = series("prior_mean_purchase_value")
+    prior_max_purchase_value = series("prior_max_purchase_value")
+    prior_min_purchase_value = series("prior_min_purchase_value")
+    prior_std_purchase_value = series("prior_std_purchase_value")
+    total_liquido = series("Total Liquido")
+    total_a_pagar = series("Total a Pagar")
+    total_bruto = series("Total Bruto")
+    total_imp = series("Total Imp_")
+    total_portes = series("Total Portes")
+    total_desc_global = series("Total Desc_ Global")
+    total_desc_linha = series("Total Desc_ Linha")
+    custo = series("Custo")
+    n_detalhes = series("N_ Detalhes")
+    invoice_count_current_purchase = series("invoice_count_current_purchase")
+
+    featured["spend_90d_share_of_365d"] = _ratio(spend_90d, spend_365d)
+    featured["purchase_count_90d_share_of_365d"] = _ratio(
+        purchase_count_90d, purchase_count_365d
+    )
+    featured["spend_365d_share_of_lifetime"] = _ratio(
+        spend_365d, prior_total_spend
+    )
+    featured["purchase_count_365d_share_of_lifetime"] = _ratio(
+        purchase_count_365d, prior_purchase_count
+    )
+    featured["avg_ticket_90d"] = _ratio(spend_90d, purchase_count_90d)
+    featured["avg_ticket_365d"] = _ratio(spend_365d, purchase_count_365d)
+
+    featured["relative_recency_ratio"] = _ratio(
+        days_since_previous_purchase, prior_mean_gap_days
+    )
+    featured["reorder_cadence_volatility"] = _ratio(
+        prior_std_gap_days, prior_mean_gap_days
+    )
+    featured["purchase_count_per_tenure_day"] = _ratio(
+        prior_purchase_count, customer_tenure_days
+    )
+    featured["spend_per_tenure_day"] = _ratio(prior_total_spend, customer_tenure_days)
+
+    featured["liquido_vs_historical_mean"] = _ratio(
+        total_liquido, prior_mean_purchase_value
+    )
+    featured["payable_vs_historical_mean"] = _ratio(
+        total_a_pagar, prior_mean_purchase_value
+    )
+    featured["liquido_vs_historical_max"] = _ratio(
+        total_liquido, prior_max_purchase_value
+    )
+    featured["historical_ticket_range"] = (
+        prior_max_purchase_value - prior_min_purchase_value
+    )
+    featured["historical_ticket_dispersion"] = _ratio(
+        prior_std_purchase_value, prior_mean_purchase_value
+    )
+
+    featured["discount_incidence"] = _ratio(
+        total_desc_global + total_desc_linha, total_bruto
+    )
+    featured["tax_shipping_incidence"] = _ratio(
+        total_imp + total_portes, total_liquido
+    )
+    featured["order_margin"] = _ratio(
+        total_liquido - custo, total_liquido
+    )
+    featured["avg_value_per_line"] = _ratio(total_liquido, n_detalhes)
+    featured["line_items_per_invoice"] = _ratio(
+        n_detalhes, invoice_count_current_purchase
+    )
+
+    if "purchase_date" in featured.columns:
+        purchase_date = pd.to_datetime(featured["purchase_date"], errors="coerce")
+        featured["purchase_month"] = purchase_date.dt.month
+        featured["purchase_quarter"] = purchase_date.dt.quarter
+        featured["purchase_dayofweek"] = purchase_date.dt.day_of_week
+    else:
+        featured["purchase_month"] = pd.NA
+        featured["purchase_quarter"] = pd.NA
+        featured["purchase_dayofweek"] = pd.NA
+
+    return featured
+
+
+def build_feature_matrix(frame: pd.DataFrame) -> pd.DataFrame:
+    """Return the engineered matrix without IDs, dates, noise, or targets."""
+    featured = engineer_features(frame)
+    return featured.drop(
+        columns=[column for column in EXCLUDED_FEATURE_COLUMNS if column in featured],
+        errors="ignore",
+    )
+
+
+def engineer_feature_csvs(config_path: Path) -> dict[Path, int]:
+    with config_path.open(encoding="utf-8") as config_file:
+        config = yaml.safe_load(config_file)
+
+    data = config["data"]
+    cleaning = config["cleaning"]
+    feature_config = config.get("feature_engineering", {})
+    train_input = PROJECT_ROOT / cleaning["train_output_path"]
+    test_input = PROJECT_ROOT / cleaning["test_output_path"]
+    train_output = (
+        PROJECT_ROOT
+        / feature_config.get("train_output_path", "data/processed/train_featured.csv")
+    )
+    test_output = (
+        PROJECT_ROOT
+        / feature_config.get("test_output_path", "data/processed/test_featured.csv")
+    )
+
+    train = pd.read_csv(
+        train_input,
+        dtype={data["id_column"]: "string", data["customer_id_column"]: "string"},
+        keep_default_na=False,
+        na_values=[""],
+    )
+    test = pd.read_csv(
+        test_input,
+        dtype={data["id_column"]: "string", data["customer_id_column"]: "string"},
+        keep_default_na=False,
+        na_values=[""],
+    )
+
+    output_frames = {
+        train_output: engineer_features(train),
+        test_output: engineer_features(test),
+    }
+    for path, frame in output_frames.items():
+        path.parent.mkdir(parents=True, exist_ok=True)
+        frame.to_csv(path, index=False)
+
+    return {path: len(frame) for path, frame in output_frames.items()}
