@@ -68,6 +68,16 @@ The `cleaning` section controls numeric conversion, category normalization, vali
 - When `clientes.csv` exists, the cleaning command preprocesses its configured columns, left-joins them into train and test by `customer_id`, and also writes the cleaned customer table to `data/processed/clientes.csv`. The customer output columns, geographic relationships and missing-value category are configurable in `cleaning`.
 - The customer file is preprocessed whenever it exists. If it is absent, preprocessing is skipped when `data.use_customers` is false and reported as an error when that flag is true.
 
+## Evaluate classification and spending
+
+After generating the cleaned and featured CSVs, run:
+
+```bash
+python main.py evaluate --config config.yaml
+```
+
+The evaluation compares shuffled `KFold` by row with `GroupKFold` grouped by `customer_id` for both targets. Regression uses only rows with an observed spending target; missing values are not interpreted as zero. It evaluates `LogisticRegression` and `HistGradientBoostingClassifier` for classification, plus `Ridge` and `HistGradientBoostingRegressor` for regression, with five numeric transformations. It also compares the full feature set, base features without the 19 ratio columns, and the ratio columns alone on the same folds. Imputation and each scaler are fitted inside the training fold. The command reports mean and standard deviation of fold metrics, checks all model/scaler pipelines on the test features, and writes the results to `reports/grouped_cv_results.md`. Fold count and rare-category grouping are configurable under `evaluation`.
+
 
 
 ## Planned commands

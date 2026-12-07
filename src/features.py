@@ -16,6 +16,28 @@ EXCLUDED_FEATURE_COLUMNS = [
     "spend_next_90d",
 ]
 
+RATIO_FEATURE_COLUMNS = (
+    "spend_90d_share_of_365d",
+    "purchase_count_90d_share_of_365d",
+    "spend_365d_share_of_lifetime",
+    "purchase_count_365d_share_of_lifetime",
+    "avg_ticket_90d",
+    "avg_ticket_365d",
+    "relative_recency_ratio",
+    "reorder_cadence_volatility",
+    "purchase_count_per_tenure_day",
+    "spend_per_tenure_day",
+    "liquido_vs_historical_mean",
+    "payable_vs_historical_mean",
+    "liquido_vs_historical_max",
+    "historical_ticket_dispersion",
+    "discount_incidence",
+    "tax_shipping_incidence",
+    "order_margin",
+    "avg_value_per_line",
+    "line_items_per_invoice",
+)
+
 
 def _ratio(numerator: pd.Series, denominator: pd.Series) -> pd.Series:
     """Compute a row-wise ratio while preserving structural missing values."""
