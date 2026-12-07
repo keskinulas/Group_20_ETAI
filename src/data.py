@@ -91,12 +91,12 @@ def clean_csv_files(config_path: Path) -> dict[Path, int]:
         )
         train = merge_with_clientes(
             train,
-            customers,
+            cleaned_clients,
             customer_id_column,
         )
         test = merge_with_clientes(
             test,
-            customers,
+            cleaned_clients,
             customer_id_column,
         )
     elif customers_path is not None and data.get("use_customers", False):

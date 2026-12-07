@@ -77,6 +77,32 @@ class FeatureEngineeringTests(unittest.TestCase):
 
 
 class CleaningProtocolTests(unittest.TestCase):
+    def test_negative_gap_day_values_become_missing(self) -> None:
+        frame = pd.DataFrame(
+            {
+                "days_since_previous_purchase": ["-4", "20"],
+                "prior_mean_gap_days": ["-10", "30"],
+                "prior_std_gap_days": ["-2", "5"],
+            }
+        )
+        config = {
+            "placeholder_tokens": [""],
+            "numeric_text_columns": [
+                "days_since_previous_purchase",
+                "prior_mean_gap_days",
+                "prior_std_gap_days",
+            ],
+            "categorical_columns": [],
+            "canonical_categories": {},
+            "validity_rules": {},
+            "redundant_columns": [],
+        }
+
+        cleaned = clean_dataset(frame, config)
+
+        self.assertTrue(cleaned.iloc[0].isna().all())
+        self.assertEqual(cleaned.loc[1].tolist(), [20.0, 30.0, 5.0])
+
     def test_customer_merge_deduplicates_and_preserves_split_rows(self) -> None:
         split = pd.DataFrame(
             {

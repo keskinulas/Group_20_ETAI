@@ -126,12 +126,6 @@ def clean_dataset(frame: pd.DataFrame, config: dict) -> pd.DataFrame:
             )
         cleaned.loc[invalid_max, "prior_max_purchase_value"] = pd.NA
 
-    if "days_since_previous_purchase" in cleaned:
-        cleaned.loc[
-            cleaned["days_since_previous_purchase"] < 0,
-            "days_since_previous_purchase",
-        ] = pd.NA
-
     if "spend_365d" in cleaned:
         invalid_spend_365d = cleaned["spend_365d"] < 0
         if "prior_total_spend" in cleaned:
@@ -163,6 +157,14 @@ def clean_dataset(frame: pd.DataFrame, config: dict) -> pd.DataFrame:
         if "max" in bounds:
             numeric = numeric.mask(numeric > bounds["max"])
         cleaned[column] = numeric
+
+    for column in (
+        "days_since_previous_purchase",
+        "prior_mean_gap_days",
+        "prior_std_gap_days",
+    ):
+        if column in cleaned:
+            cleaned.loc[cleaned[column] < 0, column] = pd.NA
 
     categories = config["canonical_categories"]
     for column in dict.fromkeys([*config["categorical_columns"], *categories]):

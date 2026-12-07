@@ -65,7 +65,7 @@ The `cleaning` section controls numeric conversion, category normalization, vali
 - Categorical columns were stripped of surrounding whitespace, and empty values were identified as missing values.
 - The cleaning rules are configurable through `config.yaml`, ensuring consistent processing of both datasets.
 - The customer preprocessing follows `notebooks/preprocessing_clientes_etai_project.ipynb`: it reconstructs missing geographic values only when the original data provides one unambiguous match, checks and reports duplicate rows and `customer_id` values without deleting them, keeps `customer_id`, `postal_area`, `municipality`, `country_or_region` and `commercial_region`, extracts the code from each retained geographic label, and fills remaining geographic missing values with `Unknown`.
-- Customer records remain a separate processed CSV for joining by `customer_id`; the cleaning command does not merge them into train/test. The customer output columns, geographic relationships and missing-value category are configurable in `cleaning`.
+- When `clientes.csv` exists, the cleaning command preprocesses its configured columns, left-joins them into train and test by `customer_id`, and also writes the cleaned customer table to `data/processed/clientes.csv`. The customer output columns, geographic relationships and missing-value category are configurable in `cleaning`.
 - The customer file is preprocessed whenever it exists. If it is absent, preprocessing is skipped when `data.use_customers` is false and reported as an error when that flag is true.
 
 
