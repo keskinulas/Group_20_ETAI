@@ -4,7 +4,7 @@ from pathlib import Path
 import numpy as np
 import pandas as pd
 import yaml
-from sklearn.base import TransformerMixin
+from sklearn.base import BaseEstimator, TransformerMixin
 from sklearn.compose import ColumnTransformer
 from sklearn.ensemble import HistGradientBoostingClassifier, HistGradientBoostingRegressor
 from sklearn.impute import SimpleImputer
@@ -65,12 +65,7 @@ def _make_pipeline(
     numeric_columns: list[str],
     categorical_columns: list[str],
     min_frequency: int,
-    estimator: (
-        HistGradientBoostingClassifier
-        | HistGradientBoostingRegressor
-        | LogisticRegression
-        | Ridge
-    ),
+    estimator: BaseEstimator,
     *,
     numeric_scaler: str,
     seed: int,

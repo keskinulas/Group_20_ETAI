@@ -78,6 +78,14 @@ python main.py evaluate --config config.yaml
 
 The evaluation compares shuffled `KFold` by row with `GroupKFold` grouped by `customer_id` for both targets. Regression uses only rows with an observed spending target; missing values are not interpreted as zero. It evaluates `LogisticRegression` and `HistGradientBoostingClassifier` for classification, plus `Ridge` and `HistGradientBoostingRegressor` for regression, with five numeric transformations. It also compares the full feature set, base features without the 19 ratio columns, and the ratio columns alone on the same folds. Imputation and each scaler are fitted inside the training fold. The command reports mean and standard deviation of fold metrics, checks all model/scaler pipelines on the test features, and writes the results to `reports/grouped_cv_results.md`. Fold count and rare-category grouping are configurable under `evaluation`.
 
+For a chronological 90-day gap validation, run:
+
+```bash
+python main.py evaluate-temporal --config config.yaml
+```
+
+This sorts training rows by purchase date and ID, then evaluates the final half in five chronological blocks. Every expanding training fold ends no later than 90 days before its validation block starts. It compares `LogisticRegression` and `HistGradientBoostingClassifier`, plus `Ridge`, `HistGradientBoostingRegressor`, and `RandomForestRegressor` (and LightGBM when installed). For regression, it evaluates both `log1p`/`expm1` and direct euro targets, filtering out missing targets separately in each fold. All feature imputers, categorical encoders, and scalers are fitted within the training pipeline. The report, including fold metrics and mean ± standard deviation, is written to `reports/temporal_cv_results.md`.
+
 
 
 ## Planned commands

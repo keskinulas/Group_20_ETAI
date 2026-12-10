@@ -5,13 +5,19 @@ from pathlib import Path
 from src.data import PROJECT_ROOT, clean_csv_files
 from src.evaluation import run_grouped_evaluation
 from src.features import engineer_feature_csvs
+from src.temporal_evaluation import run_temporal_evaluation
 
 
 def main() -> None:
     parser = argparse.ArgumentParser(
-        description="Clean data, engineer features, or run grouped evaluation."
+        description=(
+            "Clean data, engineer features, or run grouped/temporal evaluation."
+        )
     )
-    parser.add_argument("command", choices=["clean", "feature", "evaluate"])
+    parser.add_argument(
+        "command",
+        choices=["clean", "feature", "evaluate", "evaluate-temporal"],
+    )
     parser.add_argument("--config", type=Path, default=PROJECT_ROOT / "config.yaml")
     args = parser.parse_args()
 
@@ -20,9 +26,13 @@ def main() -> None:
         results = clean_csv_files(args.config)
     elif args.command == "feature":
         results = engineer_feature_csvs(args.config)
-    else:
+    elif args.command == "evaluate":
         report_path = run_grouped_evaluation(args.config)
         print(f"Grouped CV results: {report_path}")
+        return
+    else:
+        report_path = run_temporal_evaluation(args.config)
+        print(f"Temporal CV results: {report_path}")
         return
 
     for path, rows in results.items():

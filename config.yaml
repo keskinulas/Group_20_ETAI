@@ -99,6 +99,13 @@ evaluation:
   one_hot_min_frequency: 5
   report_path: reports/grouped_cv_results.md
 
+temporal_evaluation:
+  folds: 5
+  gap_days: 90
+  validation_fraction: 0.5
+  classification_threshold: 0.5
+  report_path: reports/temporal_cv_results.md
+
 classification:
   model: random_forest
   threshold: 0.5
