@@ -1,6 +1,6 @@
+import json
 import logging
 from pathlib import Path
-
 import pandas as pd
 import yaml
 
@@ -32,6 +32,15 @@ def clean_csv_files(config_path: Path) -> dict[Path, int]:
     configured_columns.update(cleaning["categorical_columns"])
     configured_columns.update(cleaning["canonical_categories"])
     configured_columns.update(cleaning["validity_rules"])
+    configured_columns.update(
+        cleaning.get("diagnostics", {}).get("numeric_ranges", {})
+    )
+    for rule in cleaning.get("diagnostics", {}).get("cross_column_rules", []):
+        configured_columns.update(
+            value
+            for key, value in rule.items()
+            if key.endswith("_column") and isinstance(value, str)
+        )
     configured_columns.update(cleaning["redundant_columns"])
     if protected & configured_columns:
         raise ValueError(f"Cleaning rules target protected columns: {sorted(protected & configured_columns)}")
@@ -93,11 +102,19 @@ def clean_csv_files(config_path: Path) -> dict[Path, int]:
             train,
             cleaned_clients,
             customer_id_column,
+            duplicate_policy=cleaning.get("customer_duplicate_policy", "error"),
+            drop_exact_duplicate_rows=cleaning.get(
+                "drop_exact_duplicate_customer_rows", True
+            ),
         )
         test = merge_with_clientes(
             test,
             cleaned_clients,
             customer_id_column,
+            duplicate_policy=cleaning.get("customer_duplicate_policy", "error"),
+            drop_exact_duplicate_rows=cleaning.get(
+                "drop_exact_duplicate_customer_rows", True
+            ),
         )
     elif customers_path is not None and data.get("use_customers", False):
         raise FileNotFoundError(
@@ -109,9 +126,12 @@ def clean_csv_files(config_path: Path) -> dict[Path, int]:
             customers_path,
         )
 
+    train_audit = {}
+    test_audit = {}
+
     cleaned_files = {
-        train_output: clean_dataset(train, cleaning),
-        test_output: clean_dataset(test, cleaning),
+        train_output: clean_dataset(train, cleaning, audit=train_audit),
+        test_output: clean_dataset(test, cleaning, audit=test_audit),
     }
     if cleaned_clients is not None:
         cleaned_files[customers_output] = cleaned_clients
@@ -119,5 +139,19 @@ def clean_csv_files(config_path: Path) -> dict[Path, int]:
     for path, frame in cleaned_files.items():
         path.parent.mkdir(parents=True, exist_ok=True)
         frame.to_csv(path, index=False)
+
+    audit_report = {
+        "train": train_audit,
+        "test": test_audit,
+    }
+    audit_path = PROJECT_ROOT / cleaning.get(
+        "audit_report_path",
+        "reports/cleaning_audit.json",
+    )
+    audit_path.parent.mkdir(parents=True, exist_ok=True)
+    audit_path.write_text(
+        json.dumps(audit_report, indent=2, ensure_ascii=False),
+        encoding="utf-8",
+    )
 
     return {path: len(frame) for path, frame in cleaned_files.items()}

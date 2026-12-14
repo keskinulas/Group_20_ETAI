@@ -38,6 +38,24 @@ RATIO_FEATURE_COLUMNS = (
     "line_items_per_invoice",
 )
 
+WINDOW_DELTA_FEATURE_COLUMNS = (
+    "spend_30_to_90d",
+    "spend_90_to_180d",
+    "spend_180_to_365d",
+    "purchase_count_30_to_90d",
+    "purchase_count_90_to_180d",
+    "purchase_count_180_to_365d",
+)
+
+WINDOW_DELTA_FEATURE_COLUMNS = (
+    "spend_30_to_90d",
+    "spend_90_to_180d",
+    "spend_180_to_365d",
+    "purchase_count_30_to_90d",
+    "purchase_count_90_to_180d",
+    "purchase_count_180_to_365d",
+)
+
 
 def _ratio(numerator: pd.Series, denominator: pd.Series) -> pd.Series:
     """Compute a row-wise ratio while preserving structural missing values."""
@@ -54,8 +72,12 @@ def engineer_features(frame: pd.DataFrame) -> pd.DataFrame:
         return pd.to_numeric(featured[column], errors="coerce")
 
     spend_90d = series("spend_90d")
+    spend_30d = series("spend_30d")
     spend_365d = series("spend_365d")
+    spend_180d = series("spend_180d")
+    purchase_count_30d = series("purchase_count_30d")
     purchase_count_90d = series("purchase_count_90d")
+    purchase_count_180d = series("purchase_count_180d")
     purchase_count_365d = series("purchase_count_365d")
     prior_total_spend = series("prior_total_spend")
     prior_purchase_count = series("prior_purchase_count")
@@ -90,6 +112,20 @@ def engineer_features(frame: pd.DataFrame) -> pd.DataFrame:
     )
     featured["avg_ticket_90d"] = _ratio(spend_90d, purchase_count_90d)
     featured["avg_ticket_365d"] = _ratio(spend_365d, purchase_count_365d)
+
+    # Difference between cumulative historical windows, available at purchase time.
+    featured["spend_30_to_90d"] = spend_90d - spend_30d
+    featured["spend_90_to_180d"] = spend_180d - spend_90d
+    featured["spend_180_to_365d"] = spend_365d - spend_180d
+    featured["purchase_count_30_to_90d"] = (
+        purchase_count_90d - purchase_count_30d
+    )
+    featured["purchase_count_90_to_180d"] = (
+        purchase_count_180d - purchase_count_90d
+    )
+    featured["purchase_count_180_to_365d"] = (
+        purchase_count_365d - purchase_count_180d
+    )
 
     featured["relative_recency_ratio"] = _ratio(
         days_since_previous_purchase, prior_mean_gap_days

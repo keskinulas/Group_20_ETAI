@@ -24,6 +24,7 @@ from sklearn.metrics import (
 from .data import PROJECT_ROOT
 from .evaluation import _make_pipeline
 from .features import EXCLUDED_FEATURE_COLUMNS
+from .reproducibility import write_run_metadata
 
 
 @dataclass(frozen=True)
@@ -613,5 +614,5 @@ def run_temporal_evaluation(config_path: Path) -> Path:
         lightgbm_available=lightgbm_available,
     )
     report_path.write_text(report, encoding="utf-8")
-    print(report)
+    write_run_metadata(config_path, report_path)
     return report_path

@@ -1,11 +1,11 @@
 # CV and scaler comparison results
 
-Generato il: 2026-12-07
+Generato il: 2026-12-14
 
 ## Dataset e protocollo
 
 - Train: 6,469 righe; test: 986 righe.
-- Predittori: 61; righe valide classificazione: 6,469; righe valide regressione: 3,425; clienti: 607.
+- Predittori: 67; righe valide classificazione: 6,469; righe valide regressione: 3,425; clienti: 607.
 - Regimi confrontati: `KFold(n_splits=5, shuffle=True, random_state=42)` e `GroupKFold(n_splits=5)`.
 - `KFold` mescola le righe e può collocare transazioni dello stesso cliente in training e validation. Con `GroupKFold`, ogni cliente rimane in un solo fold; la separazione è verificata per ogni fold.
 - Per la regressione si usano solo righe con `spend_next_90d` osservato. Il target viene trasformato con `log1p` per il fit e le predizioni sono riportate in euro con `expm1` e clipping a zero.
@@ -21,26 +21,26 @@ Media ± deviazione standard sui 5 fold. Metrica: ROC AUC e Average Precision.
 
 | CV | Modello | Scaler numerico | ROC AUC | Average Precision |
 |---|---|---|---:|---:|
-| KFold | LogisticRegression | RobustScaler | 0.7839 ± 0.0061 | 0.8348 ± 0.0049 |
-| KFold | LogisticRegression | PowerTransformer | 0.7860 ± 0.0064 | 0.8373 ± 0.0061 |
-| KFold | LogisticRegression | QuantileTransformer | 0.7847 ± 0.0061 | 0.8360 ± 0.0055 |
-| KFold | LogisticRegression | Arcsinh + StandardScaler | 0.7851 ± 0.0056 | 0.8364 ± 0.0046 |
-| KFold | LogisticRegression | StandardScaler | 0.7839 ± 0.0059 | 0.8349 ± 0.0046 |
-| KFold | HistGradientBoostingClassifier | RobustScaler | 0.7959 ± 0.0086 | 0.8457 ± 0.0092 |
-| KFold | HistGradientBoostingClassifier | PowerTransformer | 0.7959 ± 0.0093 | 0.8456 ± 0.0089 |
-| KFold | HistGradientBoostingClassifier | QuantileTransformer | 0.7959 ± 0.0086 | 0.8457 ± 0.0092 |
-| KFold | HistGradientBoostingClassifier | Arcsinh + StandardScaler | 0.7959 ± 0.0086 | 0.8457 ± 0.0093 |
-| KFold | HistGradientBoostingClassifier | StandardScaler | 0.7959 ± 0.0086 | 0.8457 ± 0.0092 |
-| GroupKFold | LogisticRegression | RobustScaler | 0.7604 ± 0.0343 | 0.8129 ± 0.0443 |
-| GroupKFold | LogisticRegression | PowerTransformer | 0.7648 ± 0.0306 | 0.8162 ± 0.0420 |
-| GroupKFold | LogisticRegression | QuantileTransformer | 0.7611 ± 0.0265 | 0.8126 ± 0.0416 |
-| GroupKFold | LogisticRegression | Arcsinh + StandardScaler | 0.7637 ± 0.0312 | 0.8166 ± 0.0415 |
-| GroupKFold | LogisticRegression | StandardScaler | 0.7600 ± 0.0344 | 0.8126 ± 0.0444 |
-| GroupKFold | HistGradientBoostingClassifier | RobustScaler | 0.7847 ± 0.0248 | 0.8305 ± 0.0364 |
-| GroupKFold | HistGradientBoostingClassifier | PowerTransformer | 0.7829 ± 0.0257 | 0.8287 ± 0.0370 |
-| GroupKFold | HistGradientBoostingClassifier | QuantileTransformer | 0.7847 ± 0.0247 | 0.8305 ± 0.0364 |
-| GroupKFold | HistGradientBoostingClassifier | Arcsinh + StandardScaler | 0.7847 ± 0.0248 | 0.8305 ± 0.0365 |
-| GroupKFold | HistGradientBoostingClassifier | StandardScaler | 0.7847 ± 0.0247 | 0.8306 ± 0.0364 |
+| KFold | LogisticRegression | RobustScaler | 0.7838 ± 0.0060 | 0.8347 ± 0.0049 |
+| KFold | LogisticRegression | PowerTransformer | 0.7862 ± 0.0059 | 0.8371 ± 0.0054 |
+| KFold | LogisticRegression | QuantileTransformer | 0.7853 ± 0.0059 | 0.8359 ± 0.0049 |
+| KFold | LogisticRegression | Arcsinh + StandardScaler | 0.7851 ± 0.0055 | 0.8364 ± 0.0042 |
+| KFold | LogisticRegression | StandardScaler | 0.7839 ± 0.0059 | 0.8348 ± 0.0047 |
+| KFold | HistGradientBoostingClassifier | RobustScaler | 0.7960 ± 0.0079 | 0.8459 ± 0.0076 |
+| KFold | HistGradientBoostingClassifier | PowerTransformer | 0.7971 ± 0.0086 | 0.8466 ± 0.0072 |
+| KFold | HistGradientBoostingClassifier | QuantileTransformer | 0.7963 ± 0.0089 | 0.8456 ± 0.0077 |
+| KFold | HistGradientBoostingClassifier | Arcsinh + StandardScaler | 0.7962 ± 0.0075 | 0.8455 ± 0.0067 |
+| KFold | HistGradientBoostingClassifier | StandardScaler | 0.7972 ± 0.0091 | 0.8465 ± 0.0080 |
+| GroupKFold | LogisticRegression | RobustScaler | 0.7604 ± 0.0341 | 0.8127 ± 0.0443 |
+| GroupKFold | LogisticRegression | PowerTransformer | 0.7642 ± 0.0310 | 0.8156 ± 0.0420 |
+| GroupKFold | LogisticRegression | QuantileTransformer | 0.7620 ± 0.0272 | 0.8131 ± 0.0414 |
+| GroupKFold | LogisticRegression | Arcsinh + StandardScaler | 0.7638 ± 0.0308 | 0.8170 ± 0.0409 |
+| GroupKFold | LogisticRegression | StandardScaler | 0.7603 ± 0.0340 | 0.8127 ± 0.0442 |
+| GroupKFold | HistGradientBoostingClassifier | RobustScaler | 0.7831 ± 0.0253 | 0.8311 ± 0.0344 |
+| GroupKFold | HistGradientBoostingClassifier | PowerTransformer | 0.7860 ± 0.0250 | 0.8318 ± 0.0357 |
+| GroupKFold | HistGradientBoostingClassifier | QuantileTransformer | 0.7852 ± 0.0255 | 0.8317 ± 0.0344 |
+| GroupKFold | HistGradientBoostingClassifier | Arcsinh + StandardScaler | 0.7858 ± 0.0250 | 0.8316 ± 0.0344 |
+| GroupKFold | HistGradientBoostingClassifier | StandardScaler | 0.7833 ± 0.0249 | 0.8322 ± 0.0347 |
 
 ## Regressione: `spend_next_90d`
 
@@ -48,30 +48,30 @@ Il target è mancante in 3,044 righe e osservato in 3,425. I valori mancanti non
 
 | CV | Modello | Scaler numerico | MAE (€) | RMSE (€) | R² |
 |---|---|---|---:|---:|---:|
-| KFold | Ridge | RobustScaler | 1299.15 ± 207.50 | 4806.24 ± 5292.20 | -7.8198 ± 16.2690 |
-| KFold | Ridge | PowerTransformer | 1144.81 ± 49.03 | 1986.68 ± 135.60 | 0.4001 ± 0.0408 |
-| KFold | Ridge | QuantileTransformer | 1144.98 ± 47.03 | 1983.19 ± 136.37 | 0.4026 ± 0.0359 |
-| KFold | Ridge | Arcsinh + StandardScaler | 1142.75 ± 51.61 | 2022.64 ± 144.01 | 0.3790 ± 0.0315 |
-| KFold | Ridge | StandardScaler | 1296.70 ± 203.90 | 4752.33 ± 5190.48 | -7.5439 ± 15.7210 |
-| KFold | HistGradientBoostingRegressor | RobustScaler | 998.29 ± 48.80 | 1767.51 ± 139.60 | 0.5259 ± 0.0326 |
-| KFold | HistGradientBoostingRegressor | PowerTransformer | 1001.43 ± 51.49 | 1766.32 ± 139.05 | 0.5264 ± 0.0340 |
-| KFold | HistGradientBoostingRegressor | QuantileTransformer | 998.29 ± 48.80 | 1767.51 ± 139.60 | 0.5259 ± 0.0326 |
-| KFold | HistGradientBoostingRegressor | Arcsinh + StandardScaler | 996.84 ± 49.49 | 1767.38 ± 139.68 | 0.5259 ± 0.0326 |
-| KFold | HistGradientBoostingRegressor | StandardScaler | 998.29 ± 48.80 | 1767.51 ± 139.60 | 0.5259 ± 0.0326 |
-| GroupKFold | Ridge | RobustScaler | 4862.33 ± 6942.77 | 92100.53 ± 179537.85 | -4639.9344 ± 9279.7801 |
-| GroupKFold | Ridge | PowerTransformer | 1378.80 ± 317.15 | 2378.78 ± 596.30 | 0.0434 ± 0.0784 |
-| GroupKFold | Ridge | QuantileTransformer | 1393.10 ± 324.66 | 2374.45 ± 598.95 | 0.0453 ± 0.1123 |
-| GroupKFold | Ridge | Arcsinh + StandardScaler | 1382.93 ± 322.20 | 2434.29 ± 637.43 | 0.0066 ± 0.0650 |
-| GroupKFold | Ridge | StandardScaler | 4950.15 ± 7121.25 | 94426.54 ± 184198.30 | -4882.5883 ± 9765.0976 |
-| GroupKFold | HistGradientBoostingRegressor | RobustScaler | 1241.66 ± 258.20 | 2133.01 ± 515.98 | 0.2269 ± 0.0770 |
-| GroupKFold | HistGradientBoostingRegressor | PowerTransformer | 1239.95 ± 259.46 | 2135.22 ± 519.85 | 0.2258 ± 0.0811 |
-| GroupKFold | HistGradientBoostingRegressor | QuantileTransformer | 1241.87 ± 258.46 | 2133.23 ± 516.18 | 0.2267 ± 0.0768 |
-| GroupKFold | HistGradientBoostingRegressor | Arcsinh + StandardScaler | 1241.05 ± 257.90 | 2133.60 ± 516.23 | 0.2264 ± 0.0776 |
-| GroupKFold | HistGradientBoostingRegressor | StandardScaler | 1241.86 ± 258.46 | 2133.23 ± 516.18 | 0.2267 ± 0.0768 |
+| KFold | Ridge | RobustScaler | 1289.42 ± 189.29 | 4564.73 ± 4816.71 | -6.5854 ± 13.8049 |
+| KFold | Ridge | PowerTransformer | 1143.43 ± 49.56 | 1984.07 ± 134.47 | 0.4020 ± 0.0356 |
+| KFold | Ridge | QuantileTransformer | 1145.92 ± 50.85 | 1984.99 ± 139.22 | 0.4017 ± 0.0339 |
+| KFold | Ridge | Arcsinh + StandardScaler | 1143.63 ± 53.50 | 2022.65 ± 146.62 | 0.3791 ± 0.0323 |
+| KFold | Ridge | StandardScaler | 1295.23 ± 201.39 | 4718.41 ± 5126.09 | -7.3720 ± 15.3794 |
+| KFold | HistGradientBoostingRegressor | RobustScaler | 996.56 ± 52.79 | 1771.83 ± 140.25 | 0.5235 ± 0.0343 |
+| KFold | HistGradientBoostingRegressor | PowerTransformer | 993.09 ± 49.26 | 1758.77 ± 133.45 | 0.5303 ± 0.0329 |
+| KFold | HistGradientBoostingRegressor | QuantileTransformer | 996.69 ± 55.87 | 1762.16 ± 144.96 | 0.5286 ± 0.0375 |
+| KFold | HistGradientBoostingRegressor | Arcsinh + StandardScaler | 1002.48 ± 56.49 | 1779.40 ± 147.41 | 0.5193 ± 0.0397 |
+| KFold | HistGradientBoostingRegressor | StandardScaler | 995.38 ± 51.36 | 1772.30 ± 141.03 | 0.5232 ± 0.0346 |
+| GroupKFold | Ridge | RobustScaler | 4785.07 ± 6792.90 | 90129.57 ± 175607.03 | -4439.8885 ± 8879.6961 |
+| GroupKFold | Ridge | PowerTransformer | 1377.20 ± 311.61 | 2372.07 ± 587.64 | 0.0468 ± 0.0847 |
+| GroupKFold | Ridge | QuantileTransformer | 1393.88 ± 327.35 | 2378.37 ± 606.00 | 0.0435 ± 0.1052 |
+| GroupKFold | Ridge | Arcsinh + StandardScaler | 1369.54 ± 329.44 | 2417.94 ± 645.89 | 0.0232 ± 0.0517 |
+| GroupKFold | Ridge | StandardScaler | 4686.95 ± 6600.57 | 87596.50 ± 170549.88 | -4189.0557 ± 8378.0410 |
+| GroupKFold | HistGradientBoostingRegressor | RobustScaler | 1210.01 ± 258.03 | 2075.22 ± 498.98 | 0.2668 ± 0.0811 |
+| GroupKFold | HistGradientBoostingRegressor | PowerTransformer | 1229.69 ± 266.85 | 2111.04 ± 519.38 | 0.2449 ± 0.0641 |
+| GroupKFold | HistGradientBoostingRegressor | QuantileTransformer | 1230.11 ± 256.54 | 2093.67 ± 498.89 | 0.2533 ± 0.0804 |
+| GroupKFold | HistGradientBoostingRegressor | Arcsinh + StandardScaler | 1211.30 ± 244.13 | 2084.97 ± 497.66 | 0.2595 ± 0.0788 |
+| GroupKFold | HistGradientBoostingRegressor | StandardScaler | 1237.30 ± 274.00 | 2116.03 ± 528.73 | 0.2440 ± 0.0585 |
 
-## Ablation dei ratio
+## Ablation delle feature
 
-I tre insiemi sono: tutte le feature (61), feature base senza ratio (42) e soli ratio (19). Ogni vista usa gli stessi indici dei fold del regime corrispondente; scaler e modello sono mantenuti fissi tra le viste.
+Le viste sono: tutte le feature (67), tutte senza le sei differenze tra finestre storiche (61), feature base senza ratio (48) e soli ratio (19). Ogni vista usa gli stessi indici dei fold del regime corrispondente; scaler e modello sono mantenuti fissi tra le viste.
 
 Scelte fisse per modello, sulla base del confronto scaler precedente: LogisticRegression/PowerTransformer, HistGradientBoostingClassifier/StandardScaler, Ridge/QuantileTransformer e HistGradientBoostingRegressor/StandardScaler. Non viene selezionato uno scaler diverso per ciascuna vista.
 
@@ -79,16 +79,20 @@ Scelte fisse per modello, sulla base del confronto scaler precedente: LogisticRe
 
 | Vista feature | N. feature | CV | Modello | Scaler fissato | ROC AUC | Average Precision |
 |---|---:|---|---|---|---:|---:|
-| Full | 61 | KFold | LogisticRegression | PowerTransformer | 0.7860 ± 0.0064 | 0.8373 ± 0.0061 |
-| Full | 61 | KFold | HistGradientBoostingClassifier | StandardScaler | 0.7959 ± 0.0086 | 0.8457 ± 0.0092 |
-| Base (no ratios) | 42 | KFold | LogisticRegression | PowerTransformer | 0.7843 ± 0.0041 | 0.8358 ± 0.0039 |
-| Base (no ratios) | 42 | KFold | HistGradientBoostingClassifier | StandardScaler | 0.7980 ± 0.0046 | 0.8469 ± 0.0046 |
+| Full | 67 | KFold | LogisticRegression | PowerTransformer | 0.7862 ± 0.0059 | 0.8371 ± 0.0054 |
+| Full | 67 | KFold | HistGradientBoostingClassifier | StandardScaler | 0.7972 ± 0.0091 | 0.8465 ± 0.0080 |
+| Full (no window deltas) | 61 | KFold | LogisticRegression | PowerTransformer | 0.7860 ± 0.0064 | 0.8373 ± 0.0061 |
+| Full (no window deltas) | 61 | KFold | HistGradientBoostingClassifier | StandardScaler | 0.7959 ± 0.0086 | 0.8457 ± 0.0092 |
+| Base (no ratios) | 48 | KFold | LogisticRegression | PowerTransformer | 0.7850 ± 0.0036 | 0.8356 ± 0.0029 |
+| Base (no ratios) | 48 | KFold | HistGradientBoostingClassifier | StandardScaler | 0.7946 ± 0.0045 | 0.8442 ± 0.0042 |
 | Ratios only | 19 | KFold | LogisticRegression | PowerTransformer | 0.7688 ± 0.0055 | 0.8219 ± 0.0038 |
 | Ratios only | 19 | KFold | HistGradientBoostingClassifier | StandardScaler | 0.7719 ± 0.0126 | 0.8274 ± 0.0096 |
-| Full | 61 | GroupKFold | LogisticRegression | PowerTransformer | 0.7648 ± 0.0306 | 0.8162 ± 0.0420 |
-| Full | 61 | GroupKFold | HistGradientBoostingClassifier | StandardScaler | 0.7847 ± 0.0247 | 0.8306 ± 0.0364 |
-| Base (no ratios) | 42 | GroupKFold | LogisticRegression | PowerTransformer | 0.7623 ± 0.0310 | 0.8135 ± 0.0430 |
-| Base (no ratios) | 42 | GroupKFold | HistGradientBoostingClassifier | StandardScaler | 0.7804 ± 0.0226 | 0.8267 ± 0.0329 |
+| Full | 67 | GroupKFold | LogisticRegression | PowerTransformer | 0.7642 ± 0.0310 | 0.8156 ± 0.0420 |
+| Full | 67 | GroupKFold | HistGradientBoostingClassifier | StandardScaler | 0.7833 ± 0.0249 | 0.8322 ± 0.0347 |
+| Full (no window deltas) | 61 | GroupKFold | LogisticRegression | PowerTransformer | 0.7648 ± 0.0305 | 0.8163 ± 0.0419 |
+| Full (no window deltas) | 61 | GroupKFold | HistGradientBoostingClassifier | StandardScaler | 0.7847 ± 0.0247 | 0.8306 ± 0.0364 |
+| Base (no ratios) | 48 | GroupKFold | LogisticRegression | PowerTransformer | 0.7627 ± 0.0311 | 0.8153 ± 0.0410 |
+| Base (no ratios) | 48 | GroupKFold | HistGradientBoostingClassifier | StandardScaler | 0.7813 ± 0.0250 | 0.8262 ± 0.0351 |
 | Ratios only | 19 | GroupKFold | LogisticRegression | PowerTransformer | 0.7663 ± 0.0210 | 0.8087 ± 0.0407 |
 | Ratios only | 19 | GroupKFold | HistGradientBoostingClassifier | StandardScaler | 0.7615 ± 0.0209 | 0.8042 ± 0.0405 |
 
@@ -98,17 +102,21 @@ La regressione usa le 3,425 righe con target osservato e valuta gli errori in eu
 
 | Vista feature | N. feature | CV | Modello | Scaler fissato | MAE (€) | RMSE (€) | R² |
 |---|---:|---|---|---|---:|---:|---:|
-| Full | 61 | KFold | Ridge | QuantileTransformer | 1144.98 ± 47.03 | 1983.19 ± 136.37 | 0.4026 ± 0.0359 |
-| Full | 61 | KFold | HistGradientBoostingRegressor | StandardScaler | 998.29 ± 48.80 | 1767.51 ± 139.60 | 0.5259 ± 0.0326 |
-| Base (no ratios) | 42 | KFold | Ridge | QuantileTransformer | 1149.01 ± 45.80 | 2005.59 ± 139.53 | 0.3892 ± 0.0356 |
-| Base (no ratios) | 42 | KFold | HistGradientBoostingRegressor | StandardScaler | 996.73 ± 45.46 | 1753.54 ± 143.90 | 0.5333 ± 0.0366 |
-| Ratios only | 19 | KFold | Ridge | QuantileTransformer | 1256.05 ± 46.15 | 2257.39 ± 124.31 | 0.2255 ± 0.0289 |
+| Full | 67 | KFold | Ridge | QuantileTransformer | 1145.92 ± 50.85 | 1984.99 ± 139.22 | 0.4017 ± 0.0339 |
+| Full | 67 | KFold | HistGradientBoostingRegressor | StandardScaler | 995.38 ± 51.36 | 1772.30 ± 141.03 | 0.5232 ± 0.0346 |
+| Full (no window deltas) | 61 | KFold | Ridge | QuantileTransformer | 1145.17 ± 47.14 | 1983.60 ± 137.13 | 0.4024 ± 0.0361 |
+| Full (no window deltas) | 61 | KFold | HistGradientBoostingRegressor | StandardScaler | 998.29 ± 48.80 | 1767.51 ± 139.60 | 0.5259 ± 0.0326 |
+| Base (no ratios) | 48 | KFold | Ridge | QuantileTransformer | 1152.85 ± 50.59 | 2009.04 ± 140.72 | 0.3871 ± 0.0351 |
+| Base (no ratios) | 48 | KFold | HistGradientBoostingRegressor | StandardScaler | 995.54 ± 41.07 | 1734.97 ± 112.87 | 0.5427 ± 0.0248 |
+| Ratios only | 19 | KFold | Ridge | QuantileTransformer | 1255.88 ± 46.00 | 2256.93 ± 124.03 | 0.2259 ± 0.0285 |
 | Ratios only | 19 | KFold | HistGradientBoostingRegressor | StandardScaler | 1071.13 ± 42.13 | 1902.35 ± 123.91 | 0.4505 ± 0.0223 |
-| Full | 61 | GroupKFold | Ridge | QuantileTransformer | 1393.10 ± 324.66 | 2374.45 ± 598.95 | 0.0453 ± 0.1123 |
-| Full | 61 | GroupKFold | HistGradientBoostingRegressor | StandardScaler | 1241.86 ± 258.46 | 2133.23 ± 516.18 | 0.2267 ± 0.0768 |
-| Base (no ratios) | 42 | GroupKFold | Ridge | QuantileTransformer | 1390.11 ± 301.57 | 2367.51 ± 556.69 | 0.0402 ± 0.1415 |
-| Base (no ratios) | 42 | GroupKFold | HistGradientBoostingRegressor | StandardScaler | 1266.06 ± 316.37 | 2223.70 ± 600.44 | 0.1744 ± 0.0245 |
-| Ratios only | 19 | GroupKFold | Ridge | QuantileTransformer | 1287.05 ± 274.19 | 2276.11 ± 579.62 | 0.1278 ± 0.0714 |
+| Full | 67 | GroupKFold | Ridge | QuantileTransformer | 1393.88 ± 327.35 | 2378.37 ± 606.00 | 0.0435 ± 0.1052 |
+| Full | 67 | GroupKFold | HistGradientBoostingRegressor | StandardScaler | 1237.30 ± 274.00 | 2116.03 ± 528.73 | 0.2440 ± 0.0585 |
+| Full (no window deltas) | 61 | GroupKFold | Ridge | QuantileTransformer | 1392.24 ± 324.18 | 2373.54 ± 598.24 | 0.0459 ± 0.1121 |
+| Full (no window deltas) | 61 | GroupKFold | HistGradientBoostingRegressor | StandardScaler | 1241.86 ± 258.46 | 2133.23 ± 516.18 | 0.2267 ± 0.0768 |
+| Base (no ratios) | 48 | GroupKFold | Ridge | QuantileTransformer | 1388.88 ± 294.00 | 2364.13 ± 551.27 | 0.0413 ± 0.1455 |
+| Base (no ratios) | 48 | GroupKFold | HistGradientBoostingRegressor | StandardScaler | 1244.08 ± 310.66 | 2171.83 ± 574.90 | 0.2084 ± 0.0465 |
+| Ratios only | 19 | GroupKFold | Ridge | QuantileTransformer | 1287.32 ± 274.84 | 2277.36 ± 581.26 | 0.1271 ± 0.0715 |
 | Ratios only | 19 | GroupKFold | HistGradientBoostingRegressor | StandardScaler | 1340.77 ± 378.38 | 2323.05 ± 678.63 | 0.1041 ± 0.0964 |
 
 ### Composizione dei fold di regressione

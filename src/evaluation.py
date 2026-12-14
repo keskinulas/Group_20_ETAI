@@ -27,7 +27,12 @@ from sklearn.preprocessing import (
 )
 
 from .data import PROJECT_ROOT
-from .features import EXCLUDED_FEATURE_COLUMNS, RATIO_FEATURE_COLUMNS
+from .features import (
+    EXCLUDED_FEATURE_COLUMNS,
+    RATIO_FEATURE_COLUMNS,
+    WINDOW_DELTA_FEATURE_COLUMNS,
+)
+from .reproducibility import write_run_metadata
 
 NUMERIC_SCALERS = (
     "RobustScaler",
@@ -212,8 +217,14 @@ def run_grouped_evaluation(config_path: Path) -> Path:
             f"{sorted(missing_ratio_columns)}"
         )
     ratio_column_set = set(RATIO_FEATURE_COLUMNS)
+    window_delta_column_set = set(WINDOW_DELTA_FEATURE_COLUMNS)
     feature_views = {
         "Full": feature_columns,
+        "Full (no window deltas)": [
+            column
+            for column in feature_columns
+            if column not in window_delta_column_set
+        ],
         "Base (no ratios)": [
             column for column in feature_columns if column not in ratio_column_set
         ],
@@ -647,6 +658,7 @@ def run_grouped_evaluation(config_path: Path) -> Path:
         ),
         encoding="utf-8",
     )
+    write_run_metadata(config_path, report_path)
     return report_path
 
 
@@ -792,9 +804,9 @@ Il target è mancante in {regression_target_missing:,} righe e osservato in {obs
 |---|---|---|---:|---:|---:|
 {regression_rows}
 
-## Ablation dei ratio
+## Ablation delle feature
 
-I tre insiemi sono: tutte le feature ({feature_view_counts['Full']}), feature base senza ratio ({feature_view_counts['Base (no ratios)']}) e soli ratio ({feature_view_counts['Ratios only']}). Ogni vista usa gli stessi indici dei fold del regime corrispondente; scaler e modello sono mantenuti fissi tra le viste.
+Le viste sono: tutte le feature ({feature_view_counts['Full']}), tutte senza le sei differenze tra finestre storiche ({feature_view_counts['Full (no window deltas)']}), feature base senza ratio ({feature_view_counts['Base (no ratios)']}) e soli ratio ({feature_view_counts['Ratios only']}). Ogni vista usa gli stessi indici dei fold del regime corrispondente; scaler e modello sono mantenuti fissi tra le viste.
 
 Scelte fisse per modello, sulla base del confronto scaler precedente: LogisticRegression/PowerTransformer, HistGradientBoostingClassifier/StandardScaler, Ridge/QuantileTransformer e HistGradientBoostingRegressor/StandardScaler. Non viene selezionato uno scaler diverso per ciascuna vista.
 

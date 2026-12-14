@@ -1,0 +1,106 @@
+{
+  "train": {
+    "days_since_previous_purchase": {
+      "invalid_rows": 16,
+      "action": "set_missing",
+      "reason": "The time between purchases cannot be negative."
+    },
+    "prior_mean_gap_days": {
+      "invalid_rows": 16,
+      "action": "set_missing",
+      "reason": "The average time between purchases cannot be negative."
+    },
+    "prior_std_gap_days": {
+      "invalid_rows": 0,
+      "action": "set_missing",
+      "reason": "The standard deviation of time between purchases cannot be negative."
+    },
+    "spend_365d": {
+      "invalid_rows": 30,
+      "action": "set_missing",
+      "reason": "Values outside the valid range are treated as suspicious."
+    },
+    "prior_mean_above_historical_max": {
+      "invalid_rows": 45,
+      "action": "replace_with_ratio",
+      "reason": "The historical mean cannot exceed the historical maximum."
+    },
+    "prior_mean_differs_from_total_per_count": {
+      "invalid_rows": 1,
+      "action": "replace_with_ratio",
+      "reason": "The historical mean should match total spend divided by count."
+    },
+    "prior_max_above_total": {
+      "invalid_rows": 45,
+      "action": "set_missing",
+      "reason": "A single historical purchase cannot exceed historical total spend."
+    },
+    "prior_max_below_mean": {
+      "invalid_rows": 0,
+      "action": "set_missing",
+      "reason": "The historical maximum cannot be below the historical mean."
+    },
+    "spend_365d_above_lifetime": {
+      "invalid_rows": 39,
+      "action": "set_missing",
+      "reason": "365-day spend cannot exceed lifetime historical spend."
+    },
+    "spend_365d_below_180d": {
+      "invalid_rows": 0,
+      "action": "set_missing",
+      "reason": "365-day spend cannot be lower than 180-day spend."
+    }
+  },
+  "test": {
+    "days_since_previous_purchase": {
+      "invalid_rows": 2,
+      "action": "set_missing",
+      "reason": "The time between purchases cannot be negative."
+    },
+    "prior_mean_gap_days": {
+      "invalid_rows": 2,
+      "action": "set_missing",
+      "reason": "The average time between purchases cannot be negative."
+    },
+    "prior_std_gap_days": {
+      "invalid_rows": 0,
+      "action": "set_missing",
+      "reason": "The standard deviation of time between purchases cannot be negative."
+    },
+    "spend_365d": {
+      "invalid_rows": 4,
+      "action": "set_missing",
+      "reason": "Values outside the valid range are treated as suspicious."
+    },
+    "prior_mean_above_historical_max": {
+      "invalid_rows": 6,
+      "action": "replace_with_ratio",
+      "reason": "The historical mean cannot exceed the historical maximum."
+    },
+    "prior_mean_differs_from_total_per_count": {
+      "invalid_rows": 1,
+      "action": "replace_with_ratio",
+      "reason": "The historical mean should match total spend divided by count."
+    },
+    "prior_max_above_total": {
+      "invalid_rows": 6,
+      "action": "set_missing",
+      "reason": "A single historical purchase cannot exceed historical total spend."
+    },
+    "prior_max_below_mean": {
+      "invalid_rows": 0,
+      "action": "set_missing",
+      "reason": "The historical maximum cannot be below the historical mean."
+    },
+    "spend_365d_above_lifetime": {
+      "invalid_rows": 7,
+      "action": "set_missing",
+      "reason": "365-day spend cannot exceed lifetime historical spend."
+    },
+    "spend_365d_below_180d": {
+      "invalid_rows": 0,
+      "action": "set_missing",
+      "reason": "365-day spend cannot be lower than 180-day spend."
+    }
+  }
+}

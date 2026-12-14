@@ -17,23 +17,23 @@ Risultati fold per fold.
 
 | Fold | Modello | Righe train | Righe validation | ROC AUC | Average Precision | Precision | Recall | F1 |
 |---:|---|---:|---:|---:|---:|---:|---:|---:|
-| 1 | LogisticRegression |  3109 | 647 | 0.7580 | 0.8426 | 0.7771 | 0.6598 | 0.7137 |
-| 2 | LogisticRegression |  3709 | 647 | 0.8246 | 0.8689 | 0.7926 | 0.7356 | 0.7630 |
-| 3 | LogisticRegression |  4424 | 647 | 0.7608 | 0.7758 | 0.7122 | 0.6326 | 0.6701 |
-| 4 | LogisticRegression |  5024 | 647 | 0.7946 | 0.8731 | 0.7911 | 0.7136 | 0.7503 |
-| 5 | LogisticRegression |  5632 | 647 | 0.7705 | 0.8433 | 0.7520 | 0.7363 | 0.7441 |
-| 1 | HistGradientBoostingClassifier |  3109 | 647 | 0.7583 | 0.8475 | 0.7853 | 0.6547 | 0.7141 |
-| 2 | HistGradientBoostingClassifier |  3709 | 647 | 0.7827 | 0.8350 | 0.7107 | 0.7414 | 0.7257 |
-| 3 | HistGradientBoostingClassifier |  4424 | 647 | 0.7459 | 0.7636 | 0.6764 | 0.5942 | 0.6327 |
-| 4 | HistGradientBoostingClassifier |  5024 | 647 | 0.7931 | 0.8650 | 0.7957 | 0.7437 | 0.7688 |
-| 5 | HistGradientBoostingClassifier |  5632 | 647 | 0.7985 | 0.8624 | 0.7863 | 0.7493 | 0.7674 |
+| 1 | LogisticRegression |  3109 | 647 | 0.7533 | 0.8391 | 0.7791 | 0.6675 | 0.7190 |
+| 2 | LogisticRegression |  3709 | 647 | 0.8254 | 0.8696 | 0.7919 | 0.7328 | 0.7612 |
+| 3 | LogisticRegression |  4424 | 647 | 0.7636 | 0.7791 | 0.7191 | 0.6134 | 0.6621 |
+| 4 | LogisticRegression |  5024 | 647 | 0.7931 | 0.8726 | 0.7886 | 0.6935 | 0.7380 |
+| 5 | LogisticRegression |  5632 | 647 | 0.7705 | 0.8438 | 0.7487 | 0.7389 | 0.7438 |
+| 1 | HistGradientBoostingClassifier |  3109 | 647 | 0.7629 | 0.8523 | 0.7847 | 0.6803 | 0.7288 |
+| 2 | HistGradientBoostingClassifier |  3709 | 647 | 0.7855 | 0.8408 | 0.7175 | 0.7443 | 0.7306 |
+| 3 | HistGradientBoostingClassifier |  4424 | 647 | 0.7243 | 0.7380 | 0.6908 | 0.5783 | 0.6296 |
+| 4 | HistGradientBoostingClassifier |  5024 | 647 | 0.7878 | 0.8613 | 0.7792 | 0.7538 | 0.7663 |
+| 5 | HistGradientBoostingClassifier |  5632 | 647 | 0.8067 | 0.8679 | 0.7950 | 0.7493 | 0.7715 |
 
 Media ± deviazione standard sui 5 fold.
 
 | Modello | ROC AUC | Average Precision | Precision | Recall | F1 |
 |---|---:|---:|---:|---:|---:|
-| LogisticRegression | 0.7817 ± 0.0250 | 0.8407 ± 0.0348 | 0.7650 ± 0.0301 | 0.6956 ± 0.0420 | 0.7282 ± 0.0333 |
-| HistGradientBoostingClassifier | 0.7757 ± 0.0203 | 0.8347 ± 0.0372 | 0.7509 ± 0.0482 | 0.6967 ± 0.0620 | 0.7217 ± 0.0496 |
+| LogisticRegression | 0.7812 ± 0.0257 | 0.8408 ± 0.0337 | 0.7655 ± 0.0278 | 0.6892 ± 0.0460 | 0.7248 ± 0.0341 |
+| HistGradientBoostingClassifier | 0.7734 ± 0.0282 | 0.8321 ± 0.0479 | 0.7534 ± 0.0414 | 0.7012 ± 0.0671 | 0.7253 ± 0.0510 |
 
 ## Regressione: `spend_next_90d`
 
@@ -41,47 +41,47 @@ Risultati fold per fold. `Righe train` e `Righe validation` contano solo target 
 
 | Fold | Modello | Trasformazione target | Righe train | Righe validation | MAE (€) | RMSE (€) | R² |
 |---:|---|---|---:|---:|---:|---:|---:|
-| 1 | Ridge |  log1p + expm1 | 1637 | 380 | 1210.05 | 1936.36 | 0.2682 |
-| 2 | Ridge |  log1p + expm1 | 1986 | 345 | 1494.11 | 2731.59 | 0.2438 |
-| 3 | Ridge |  log1p + expm1 | 2361 | 302 | 1213.09 | 2049.69 | 0.3323 |
-| 4 | Ridge |  log1p + expm1 | 2656 | 380 | 1564.80 | 3032.37 | 0.3166 |
-| 5 | Ridge |  log1p + expm1 | 2995 | 312 | 1124.69 | 1996.84 | 0.4516 |
-| 1 | Ridge |  direct euro | 1637 | 380 | 1275.89 | 1751.95 | 0.4009 |
-| 2 | Ridge |  direct euro | 1986 | 345 | 1459.40 | 2251.90 | 0.4861 |
-| 3 | Ridge |  direct euro | 2361 | 302 | 1333.75 | 1979.03 | 0.3775 |
-| 4 | Ridge |  direct euro | 2656 | 380 | 1560.82 | 3028.22 | 0.3185 |
-| 5 | Ridge |  direct euro | 2995 | 312 | 1099.79 | 1559.95 | 0.6653 |
-| 1 | HistGradientBoostingRegressor |  log1p + expm1 | 1637 | 380 | 1293.93 | 2092.96 | 0.1450 |
-| 2 | HistGradientBoostingRegressor |  log1p + expm1 | 1986 | 345 | 1395.26 | 2614.02 | 0.3075 |
-| 3 | HistGradientBoostingRegressor |  log1p + expm1 | 2361 | 302 | 1253.91 | 2118.23 | 0.2869 |
-| 4 | HistGradientBoostingRegressor |  log1p + expm1 | 2656 | 380 | 1478.35 | 3173.37 | 0.2516 |
-| 5 | HistGradientBoostingRegressor |  log1p + expm1 | 2995 | 312 | 1088.72 | 1829.74 | 0.5395 |
-| 1 | HistGradientBoostingRegressor |  direct euro | 1637 | 380 | 1117.07 | 1680.21 | 0.4490 |
-| 2 | HistGradientBoostingRegressor |  direct euro | 1986 | 345 | 1342.48 | 2130.05 | 0.5402 |
-| 3 | HistGradientBoostingRegressor |  direct euro | 2361 | 302 | 1454.34 | 2417.01 | 0.0715 |
-| 4 | HistGradientBoostingRegressor |  direct euro | 2656 | 380 | 1464.21 | 2822.76 | 0.4078 |
-| 5 | HistGradientBoostingRegressor |  direct euro | 2995 | 312 | 1130.31 | 1845.79 | 0.5314 |
-| 1 | RandomForestRegressor |  log1p + expm1 | 1637 | 380 | 1298.44 | 2152.25 | 0.0959 |
-| 2 | RandomForestRegressor |  log1p + expm1 | 1986 | 345 | 1414.71 | 2677.07 | 0.2737 |
-| 3 | RandomForestRegressor |  log1p + expm1 | 2361 | 302 | 1211.45 | 2103.00 | 0.2971 |
-| 4 | RandomForestRegressor |  log1p + expm1 | 2656 | 380 | 1523.45 | 3225.83 | 0.2266 |
-| 5 | RandomForestRegressor |  log1p + expm1 | 2995 | 312 | 1110.49 | 2026.65 | 0.4351 |
-| 1 | RandomForestRegressor |  direct euro | 1637 | 380 | 1199.42 | 1815.30 | 0.3568 |
-| 2 | RandomForestRegressor |  direct euro | 1986 | 345 | 1343.16 | 2241.93 | 0.4906 |
-| 3 | RandomForestRegressor |  direct euro | 2361 | 302 | 1288.38 | 1977.47 | 0.3785 |
-| 4 | RandomForestRegressor |  direct euro | 2656 | 380 | 1467.36 | 2850.94 | 0.3959 |
-| 5 | RandomForestRegressor |  direct euro | 2995 | 312 | 1083.85 | 1727.94 | 0.5893 |
+| 1 | Ridge |  log1p + expm1 | 1637 | 380 | 1249.34 | 1945.35 | 0.2614 |
+| 2 | Ridge |  log1p + expm1 | 1986 | 345 | 1473.40 | 2672.56 | 0.2761 |
+| 3 | Ridge |  log1p + expm1 | 2361 | 302 | 1210.05 | 2051.52 | 0.3311 |
+| 4 | Ridge |  log1p + expm1 | 2656 | 380 | 1616.74 | 3157.60 | 0.2590 |
+| 5 | Ridge |  log1p + expm1 | 2995 | 312 | 1110.00 | 2019.51 | 0.4391 |
+| 1 | Ridge |  direct euro | 1637 | 380 | 1310.11 | 1778.06 | 0.3830 |
+| 2 | Ridge |  direct euro | 1986 | 345 | 1568.85 | 2325.29 | 0.4520 |
+| 3 | Ridge |  direct euro | 2361 | 302 | 1332.67 | 1980.96 | 0.3763 |
+| 4 | Ridge |  direct euro | 2656 | 380 | 1568.74 | 3036.48 | 0.3147 |
+| 5 | Ridge |  direct euro | 2995 | 312 | 1101.80 | 1564.82 | 0.6632 |
+| 1 | HistGradientBoostingRegressor |  log1p + expm1 | 1637 | 380 | 1249.60 | 2031.30 | 0.1947 |
+| 2 | HistGradientBoostingRegressor |  log1p + expm1 | 1986 | 345 | 1336.65 | 2386.75 | 0.4227 |
+| 3 | HistGradientBoostingRegressor |  log1p + expm1 | 2361 | 302 | 1221.07 | 2078.05 | 0.3137 |
+| 4 | HistGradientBoostingRegressor |  log1p + expm1 | 2656 | 380 | 1466.91 | 3127.33 | 0.2731 |
+| 5 | HistGradientBoostingRegressor |  log1p + expm1 | 2995 | 312 | 1110.94 | 1880.00 | 0.5139 |
+| 1 | HistGradientBoostingRegressor |  direct euro | 1637 | 380 | 1194.18 | 1840.59 | 0.3388 |
+| 2 | HistGradientBoostingRegressor |  direct euro | 1986 | 345 | 1342.62 | 2159.11 | 0.5275 |
+| 3 | HistGradientBoostingRegressor |  direct euro | 2361 | 302 | 1353.66 | 2154.68 | 0.2621 |
+| 4 | HistGradientBoostingRegressor |  direct euro | 2656 | 380 | 1433.77 | 2776.52 | 0.4270 |
+| 5 | HistGradientBoostingRegressor |  direct euro | 2995 | 312 | 1093.91 | 1785.59 | 0.5615 |
+| 1 | RandomForestRegressor |  log1p + expm1 | 1637 | 380 | 1304.86 | 2189.08 | 0.0647 |
+| 2 | RandomForestRegressor |  log1p + expm1 | 1986 | 345 | 1422.65 | 2646.74 | 0.2900 |
+| 3 | RandomForestRegressor |  log1p + expm1 | 2361 | 302 | 1201.99 | 2100.85 | 0.2985 |
+| 4 | RandomForestRegressor |  log1p + expm1 | 2656 | 380 | 1522.24 | 3216.70 | 0.2310 |
+| 5 | RandomForestRegressor |  log1p + expm1 | 2995 | 312 | 1107.35 | 2011.04 | 0.4438 |
+| 1 | RandomForestRegressor |  direct euro | 1637 | 380 | 1176.68 | 1800.53 | 0.3673 |
+| 2 | RandomForestRegressor |  direct euro | 1986 | 345 | 1335.21 | 2159.74 | 0.5273 |
+| 3 | RandomForestRegressor |  direct euro | 2361 | 302 | 1262.88 | 1941.85 | 0.4007 |
+| 4 | RandomForestRegressor |  direct euro | 2656 | 380 | 1480.60 | 2853.84 | 0.3947 |
+| 5 | RandomForestRegressor |  direct euro | 2995 | 312 | 1091.63 | 1731.50 | 0.5877 |
 
 Media ± deviazione standard sui 5 fold.
 
 | Modello | Trasformazione target | MAE (€) | RMSE (€) | R² |
 |---|---|---:|---:|---:|
-| Ridge | log1p + expm1 | 1321.35 ± 174.30 | 2349.37 ± 446.59 | 0.3225 ± 0.0720 |
-| Ridge | direct euro | 1345.93 ± 157.92 | 2114.21 ± 512.07 | 0.4497 ± 0.1205 |
-| HistGradientBoostingRegressor | log1p + expm1 | 1302.03 ± 132.41 | 2365.66 ± 476.84 | 0.3061 ± 0.1294 |
-| HistGradientBoostingRegressor | direct euro | 1301.68 ± 151.55 | 2179.16 ± 408.24 | 0.4000 ± 0.1716 |
-| RandomForestRegressor | log1p + expm1 | 1311.71 ± 145.71 | 2436.96 ± 456.27 | 0.2657 ± 0.1096 |
-| RandomForestRegressor | direct euro | 1276.44 ± 129.67 | 2122.72 ± 403.97 | 0.4422 ± 0.0866 |
+| Ridge | log1p + expm1 | 1331.91 ± 185.50 | 2369.31 ± 472.54 | 0.3133 ± 0.0681 |
+| Ridge | direct euro | 1376.43 ± 176.49 | 2137.12 ± 514.80 | 0.4379 ± 0.1208 |
+| HistGradientBoostingRegressor | log1p + expm1 | 1277.03 ± 119.23 | 2300.68 ± 444.94 | 0.3436 ± 0.1125 |
+| HistGradientBoostingRegressor | direct euro | 1283.63 ± 122.41 | 2143.30 ± 352.40 | 0.4234 ± 0.1123 |
+| RandomForestRegressor | log1p + expm1 | 1311.82 ± 148.65 | 2432.88 ± 448.94 | 0.2656 ± 0.1225 |
+| RandomForestRegressor | direct euro | 1269.40 ± 133.55 | 2097.49 ± 405.54 | 0.4555 ± 0.0861 |
 
 ### Confronto target diretto vs `log1p` + `expm1`
 
@@ -89,9 +89,9 @@ Il confronto usa gli stessi fold, predittori e modelli. Una deviazione standard 
 
 | Modello | Esito target diretto in euro |
 |---|---|
-| Ridge | migliora sia RMSE medio sia R² medio; nessuna deviazione standard minore su entrambe le metriche (Δ RMSE=-235.16 €, Δ R²=+0.1272; σ RMSE 446.59→512.07 €, σ R² 0.0720→0.1205) |
-| HistGradientBoostingRegressor | migliora sia RMSE medio sia R² medio; deviazione standard minore solo per RMSE (Δ RMSE=-186.50 €, Δ R²=+0.0939; σ RMSE 476.84→408.24 €, σ R² 0.1294→0.1716) |
-| RandomForestRegressor | migliora sia RMSE medio sia R² medio; deviazione standard minore per RMSE e R² (Δ RMSE=-314.25 €, Δ R²=+0.1766; σ RMSE 456.27→403.97 €, σ R² 0.1096→0.0866) |
+| Ridge | migliora sia RMSE medio sia R² medio; nessuna deviazione standard minore su entrambe le metriche (Δ RMSE=-232.18 €, Δ R²=+0.1245; σ RMSE 472.54→514.80 €, σ R² 0.0681→0.1208) |
+| HistGradientBoostingRegressor | migliora sia RMSE medio sia R² medio; deviazione standard minore per RMSE e R² (Δ RMSE=-157.39 €, Δ R²=+0.0798; σ RMSE 444.94→352.40 €, σ R² 0.1125→0.1123) |
+| RandomForestRegressor | migliora sia RMSE medio sia R² medio; deviazione standard minore per RMSE e R² (Δ RMSE=-335.39 €, Δ R²=+0.1899; σ RMSE 448.94→405.54 €, σ R² 0.1225→0.0861) |
 
 La tabella determina se il target diretto migliora (o peggiora) le medie di RMSE e R² e se riduce la variabilità tra fold. Questo esperimento non include un baseline senza gap o con split casuale, quindi non attribuisce al gap un miglioramento quantitativo rispetto a tali protocolli.
 

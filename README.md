@@ -64,9 +64,20 @@ The `cleaning` section controls numeric conversion, category normalization, vali
 - Numeric columns stored as text were converted into numeric format, while invalid values were converted into missing values.
 - Categorical columns were stripped of surrounding whitespace, and empty values were identified as missing values.
 - The cleaning rules are configurable through `config.yaml`, ensuring consistent processing of both datasets.
-- The customer preprocessing follows `notebooks/preprocessing_clientes_etai_project.ipynb`: it reconstructs missing geographic values only when the original data provides one unambiguous match, checks and reports duplicate rows and `customer_id` values without deleting them, keeps `customer_id`, `postal_area`, `municipality`, `country_or_region` and `commercial_region`, extracts the code from each retained geographic label, and fills remaining geographic missing values with `Unknown`.
+- The customer preprocessing follows `notebooks/preprocessing_clientes_etai_project.ipynb`: it reconstructs missing geographic values only when the original data provides one unambiguous match, reports duplicate rows and `customer_id` values, keeps `customer_id`, `postal_area`, `municipality`, `country_or_region` and `commercial_region`, extracts the code from each retained geographic label, and fills remaining geographic missing values with `Unknown`. `cleaning.customer_duplicate_policy` controls handling of conflicting customer records (`error` by default); exact duplicate rows are controlled by `cleaning.drop_exact_duplicate_customer_rows`.
 - When `clientes.csv` exists, the cleaning command preprocesses its configured columns, left-joins them into train and test by `customer_id`, and also writes the cleaned customer table to `data/processed/clientes.csv`. The customer output columns, geographic relationships and missing-value category are configurable in `cleaning`.
 - The customer file is preprocessed whenever it exists. If it is absent, preprocessing is skipped when `data.use_customers` is false and reported as an error when that flag is true.
+- The cleaning audit report path is configurable with `cleaning.audit_report_path`.
+
+## Feature engineering
+
+Generate the cleaned train/test feature files with:
+
+```bash
+python main.py feature --config config.yaml
+```
+
+Alongside the existing features, this derives historical spend and purchase-count differences for the 30–90, 90–180 and 180–365 day windows. These candidates use purchase history available at the current purchase date and are evaluated with the temporal validation command before being selected for final models.
 
 ## Evaluate classification and spending
 
@@ -76,7 +87,7 @@ After generating the cleaned and featured CSVs, run:
 python main.py evaluate --config config.yaml
 ```
 
-The evaluation compares shuffled `KFold` by row with `GroupKFold` grouped by `customer_id` for both targets. Regression uses only rows with an observed spending target; missing values are not interpreted as zero. It evaluates `LogisticRegression` and `HistGradientBoostingClassifier` for classification, plus `Ridge` and `HistGradientBoostingRegressor` for regression, with five numeric transformations. It also compares the full feature set, base features without the 19 ratio columns, and the ratio columns alone on the same folds. Imputation and each scaler are fitted inside the training fold. The command reports mean and standard deviation of fold metrics, checks all model/scaler pipelines on the test features, and writes the results to `reports/grouped_cv_results.md`. Fold count and rare-category grouping are configurable under `evaluation`.
+The evaluation compares shuffled `KFold` by row with `GroupKFold` grouped by `customer_id` for both targets. Regression uses only rows with an observed spending target; missing values are not interpreted as zero. It evaluates `LogisticRegression` and `HistGradientBoostingClassifier` for classification, plus `Ridge` and `HistGradientBoostingRegressor` for regression, with five numeric transformations. It also compares the full feature set, base features without the 19 ratio columns, and the ratio columns alone on the same folds. Imputation and each scaler are fitted inside the training fold. The command reports mean and standard deviation of fold metrics, checks all model/scaler pipelines on the test features, and writes the results to `reports/grouped_cv_results.md`. It also saves the exact configuration and runtime package versions to `reports/grouped_cv_results.metadata.json`. Fold count and rare-category grouping are configurable under `evaluation`.
 
 For a chronological 90-day gap validation, run:
 
@@ -84,7 +95,13 @@ For a chronological 90-day gap validation, run:
 python main.py evaluate-temporal --config config.yaml
 ```
 
-This sorts training rows by purchase date and ID, then evaluates the final half in five chronological blocks. Every expanding training fold ends no later than 90 days before its validation block starts. It compares `LogisticRegression` and `HistGradientBoostingClassifier`, plus `Ridge`, `HistGradientBoostingRegressor`, and `RandomForestRegressor` (and LightGBM when installed). For regression, it evaluates both `log1p`/`expm1` and direct euro targets, filtering out missing targets separately in each fold. All feature imputers, categorical encoders, and scalers are fitted within the training pipeline. The report, including fold metrics and mean ± standard deviation, is written to `reports/temporal_cv_results.md`.
+This sorts training rows by purchase date and ID, then evaluates the final half in five chronological blocks. Every expanding training fold ends no later than 90 days before its validation block starts. It compares `LogisticRegression` and `HistGradientBoostingClassifier`, plus `Ridge`, `HistGradientBoostingRegressor`, and `RandomForestRegressor` (and LightGBM when installed). For regression, it evaluates both `log1p`/`expm1` and direct euro targets, filtering out missing targets separately in each fold. All feature imputers, categorical encoders, and scalers are fitted within the training pipeline. The report, including fold metrics and mean ± standard deviation, is written to `reports/temporal_cv_results.md`; the exact configuration and runtime package versions are saved to `reports/temporal_cv_results.metadata.json`.
+
+The comparison of the six historical window-delta features against the same temporal folds is documented in `reports/window_delta_feature_comparison.md`.
+
+To compare these features on identical customer-grouped folds, run `python main.py compare-window-features --config config.yaml`. The report path is set by `evaluation.window_feature_report_path`.
+
+`requirements-lock.txt` records the installed package versions for the current environment. Install those pinned versions with `python -m pip install -r requirements-lock.txt` to recreate that environment.
 
 
 

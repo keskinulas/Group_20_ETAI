@@ -17,6 +17,9 @@ cleaning:
   train_output_path: data/processed/train.csv
   test_output_path: data/processed/test.csv
   customers_output_path: data/processed/clientes.csv
+  audit_report_path: reports/cleaning_audit.json
+  customer_duplicate_policy: error
+  drop_exact_duplicate_customer_rows: true
   customer_columns_to_keep:
     - customer_id
     - postal_area
@@ -75,6 +78,81 @@ cleaning:
     - Total Bruto
     - Total Liquido
   drop_exact_train_duplicates: true
+  diagnostics:
+    numeric_ranges:
+      days_since_previous_purchase:
+        min: 0
+        action: set_missing
+        reason: "The time between purchases cannot be negative."
+
+      prior_mean_gap_days:
+        min: 0
+        action: set_missing
+        reason: "The average time between purchases cannot be negative."
+
+      prior_std_gap_days:
+        min: 0
+        action: set_missing
+        reason: "The standard deviation of time between purchases cannot be negative."
+
+      spend_365d:
+        min: 0
+        max: 100000000
+        max_exclusive: true
+        action: set_missing
+        reason: "Values outside the valid range are treated as suspicious."
+
+    cross_column_rules:
+      - name: prior_mean_above_historical_max
+        column: prior_mean_purchase_value
+        comparison: greater_than
+        other_column: prior_max_purchase_value
+        tolerance: 0.01
+        action: replace_with_ratio
+        numerator_column: prior_total_spend
+        denominator_column: prior_purchase_count
+        reason: "The historical mean cannot exceed the historical maximum."
+
+      - name: prior_mean_differs_from_total_per_count
+        column: prior_mean_purchase_value
+        comparison: differs_from_ratio
+        numerator_column: prior_total_spend
+        denominator_column: prior_purchase_count
+        tolerance: 0.05
+        action: replace_with_ratio
+        reason: "The historical mean should match total spend divided by count."
+
+      - name: prior_max_above_total
+        column: prior_max_purchase_value
+        comparison: greater_than
+        other_column: prior_total_spend
+        tolerance: 1
+        action: set_missing
+        reason: "A single historical purchase cannot exceed historical total spend."
+
+      - name: prior_max_below_mean
+        column: prior_max_purchase_value
+        comparison: less_than
+        other_column: prior_mean_purchase_value
+        tolerance: 0.01
+        action: set_missing
+        reason: "The historical maximum cannot be below the historical mean."
+
+      - name: spend_365d_above_lifetime
+        column: spend_365d
+        comparison: greater_than
+        other_column: prior_total_spend
+        tolerance: 1
+        action: set_missing
+        reason: "365-day spend cannot exceed lifetime historical spend."
+
+      - name: spend_365d_below_180d
+        column: spend_365d
+        comparison: less_than
+        other_column: spend_180d
+        tolerance: 1
+        action: set_missing
+        reason: "365-day spend cannot be lower than 180-day spend."
 
 feature_engineering:
   train_output_path: data/processed/train_with_features.csv
@@ -98,6 +176,7 @@ evaluation:
   folds: 5
   one_hot_min_frequency: 5
   report_path: reports/grouped_cv_results.md
+  window_feature_report_path: reports/window_delta_grouped_comparison.md
 
 temporal_evaluation:
   folds: 5

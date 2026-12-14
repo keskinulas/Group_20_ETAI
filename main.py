@@ -6,6 +6,7 @@ from src.data import PROJECT_ROOT, clean_csv_files
 from src.evaluation import run_grouped_evaluation
 from src.features import engineer_feature_csvs
 from src.temporal_evaluation import run_temporal_evaluation
+from src.window_feature_evaluation import run_window_feature_grouped_comparison
 
 
 def main() -> None:
@@ -16,7 +17,13 @@ def main() -> None:
     )
     parser.add_argument(
         "command",
-        choices=["clean", "feature", "evaluate", "evaluate-temporal"],
+        choices=[
+            "clean",
+            "feature",
+            "evaluate",
+            "evaluate-temporal",
+            "compare-window-features",
+        ],
     )
     parser.add_argument("--config", type=Path, default=PROJECT_ROOT / "config.yaml")
     args = parser.parse_args()
@@ -29,6 +36,10 @@ def main() -> None:
     elif args.command == "evaluate":
         report_path = run_grouped_evaluation(args.config)
         print(f"Grouped CV results: {report_path}")
+        return
+    elif args.command == "compare-window-features":
+        report_path = run_window_feature_grouped_comparison(args.config)
+        print(f"Window feature comparison: {report_path}")
         return
     else:
         report_path = run_temporal_evaluation(args.config)
