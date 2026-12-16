@@ -22,6 +22,7 @@ def main() -> None:
             "feature",
             "evaluate",
             "evaluate-temporal",
+            "evaluate-nested",
             "train",
             "predict-batch",
             "predict-one",
@@ -42,6 +43,10 @@ def main() -> None:
     elif args.command == "evaluate":
         report_path = run_grouped_evaluation(args.config)
         print(f"Grouped CV results: {report_path}")
+        return
+    elif args.command == "evaluate-nested":
+        from src.nested_evaluation import run_nested_evaluation
+        print(f"Nested temporal CV results: {run_nested_evaluation(args.config)}")
         return
     elif args.command == "evaluate-temporal":
         report_path = run_temporal_evaluation(args.config)

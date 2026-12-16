@@ -8,7 +8,10 @@ Predict whether a customer will make another purchase within 90 days of the curr
 
 The main modeling workflow is `notebooks/baseline_models.ipynb`. It compares five classifiers and four regressors, selects feature views, tunes the best family per task, and searches a classification threshold. Shared feature and candidate builders are in `src/modeling.py`; experiment settings are in `config.yaml`.
 
-Cleaning, audits and evaluation metadata are implemented. Final saved-model training, batch/single-purchase prediction and explainability are still delivery work; this simplification does not claim that those requirements are finished.
+The CLI supports cleaning, feature generation, model training, batch and
+single-purchase predictions, expected spending, SHAP explanations and
+temporal evaluation. See the evaluation limitations before interpreting
+development scores.
 
 ## Setup
 
@@ -97,7 +100,7 @@ feature-generation functions, and fits the two fixed selections through
 `build_selected_model`. It saves each fitted pipeline, its input column order,
 selected parameters, full project configuration, threshold and runtime metadata
 to the configured model paths. Classification uses all available binary labels;
-spending regression uses only rows classified as returning with observed
+spending regression uses only actual returners with observed
 `spend_next_90d`.
 
 `predict-batch` uses the saved pipelines without fitting them again. It refreshes
@@ -106,6 +109,14 @@ the clean/feature CSVs from the raw inputs, writes a Kaggle CSV with one binary
 `ID,repeat_purchase_90d,spend_next_90d` CSV for predicted returners only. The
 decision threshold is loaded from the saved model artifact (currently `0.41`).
 The Kaggle column order is checked against `sample_submission.csv`.
+
+The additional `outputs/expected_spending.csv` preserves every test ID in
+input order. Both batch and single predictions include
+`expected_spend_next_90d`, the return probability multiplied by estimated
+spending conditional on return. This estimate assumes zero spending without
+a return and is calculated even below the classification threshold.
+Rows represent purchase dates. Summing overlapping 90-day forecasts for the
+same customer can double count revenue.
 
 `purchase.json` must be a JSON object with the `Total a Pagar` current-purchase
 value and any known purchase-time history/category fields used by the models.
@@ -131,13 +142,26 @@ conditional spending estimate, and `spend_next_90d` (null when the customer is
 not classified as returning). Optional customer attributes are joined when a
 customer ID and the configured customer file are available.
 
-`explain` writes `outputs/explanations/global_permutation_importance.csv` and
-`outputs/explanations/local_explanations.json` for both selected models. Global
-importance uses ROC AUC for classification and negative MAE for regression.
-Individual explanations compare the purchase prediction with predictions where
-each input feature is replaced, one at a time, by the training median or mode.
-They are model-behavior diagnostics, not causal effects; correlated features and
-interactions mean local deltas do not sum to the prediction.
+The `explain` command writes three files under `outputs/explanations/`.
+
+- `global_permutation_importance.csv` measures individual columns.
+- `grouped_permutation_importance.csv` shuffles related columns together
+  using the same row permutation within a group. Both CSVs summarize five
+  repeats on fitted training rows. Larger drops in ROC AUC or increases in
+  spending MAE indicate greater model reliance. Groups preserve internal
+  relationships but can break dependencies across groups.
+- `local_explanations.json` contains SHAP values for the requested purchase.
+  Add all contributions to the base value to recover `explained_output`.
+  Logistic regression uses LinearExplainer with a correlation-aware Impute
+  masker and 1,000 sampled permutations. Each categorical variable enters
+  as its fitted one-hot logit contribution. Apply the sigmoid to the total
+  log-odds to recover the probability. Extra Trees uses path-dependent
+  TreeExplainer in euros conditional on returning. Missingness indicators
+  can appear separately. Neither explanation attributes the combined
+  expected spending estimate.
+
+These diagnostics describe fitted model behavior. They cannot establish
+causation or measure performance on unseen rows.
 
 The notebook reuses its original six baseline features, ten core ratios, three
 chronological development periods and five/four candidate algorithms.
@@ -146,7 +170,65 @@ preprocessing is fitted only on each training period.
 
 The development search and retained model configuration are written to `reports/modeling_results.json`, with the exact YAML and key package versions in `reports/modeling_results.metadata.json`. Selection scores are development results: these periods have already been inspected and reused to choose features/models. They are not an independent final performance estimate. The classification comparison/tuning uses ROC AUC, regression uses RMSE, and the decision threshold uses mean fold F1 with precision/recall reported. Optional geography is an ablation, not automatically part of the numeric model selection.
 
-`src/modeling.py` is the single definition of the notebook's feature views and candidate pipelines, so future training/prediction can import the same builders. The retained pair has one definition under `modeling.selected` in the YAML. `build_selected_model` reuses the existing feature/preprocessing functions to construct it: the previous classifier (67 engineered features, median numeric imputation, PowerTransformer, categorical imputation/one-hot encoding, Logistic Regression C=0.1, threshold 0.41) and the simplified regressor (Extra Trees, pace/regularity features, 100 trees, min_samples_leaf=5, max_features=1.0). The choice follows the paired comparison in `reports/comparison_before_after.md`. The notebook's final cell evaluates this pair with the existing temporal evaluator and records it separately from the exploratory search. Rerunning the search does not overwrite the retained choice.
+`src/modeling.py` is the single definition of the notebook's feature views and candidate pipelines, so future training/prediction can import the same builders. The retained pair has one definition under `modeling.selected` in the YAML. `build_selected_model` reuses the existing feature/preprocessing functions to construct it: the classifier (70 predictors including three historical geographic features, median numeric imputation, PowerTransformer, categorical imputation/one-hot encoding, Logistic Regression C=0.1, threshold 0.41) and the simplified regressor (Extra Trees, pace/regularity features, 100 trees, min_samples_leaf=5, max_features=0.75). The historical comparison in `reports/comparison_before_after.md` used max_features=1.0. The current setting was selected in three of four development folds in a subsequent Extra Trees experiment. Training uses uncapped observed spending. The notebook's final cell evaluates this pair with the existing temporal evaluator and records it separately from the exploratory search. Rerunning the search does not overwrite the retained choice.
+
+## Geographic feature experiment
+
+Run `python -m src.geography_comparison` after cleaning with `clientes.csv`
+available. The retained classifier one-hot encodes the four geographic
+fields and adds the combined features when `modeling.selected.Classification.geography`
+is enabled. Each fitted classifier stores the training history required for
+lookup. Treat the saved model as sensitive training data. A missing purchase
+date leaves the three extra features missing for training-time imputation. The retained spending model uses no geographic predictors.
+
+The experiment compares fixed models across the four development blocks,
+excluding the final replay. It uses expanding histories ending at least
+90 days before each row, restricted to the training block. Region and
+municipality target means use 20 pseudo-observations at the historical
+global mean. Unseen areas use that mean. Rows without any eligible history
+use the fitted pipeline's missing-value handling. Relative spend divides
+90-day spending by the smoothed commercial-region average.
+
+In [the fold results](reports/geography_comparison.csv), `encoded` adds
+both target means, `relative` adds relative spend and `combined` adds all
+three. For classification, `no_geo` removes the four geographic fields and
+`replace` substitutes only the two target means. At the fixed 0.41 threshold,
+the combined variant raised mean F1 from 0.7419 to 0.7485. It increased
+conditional spending RMSE from €1,967 to €2,097. These are exploratory
+results. The combined features are enabled for classification only.
+
+Run `python -m src.final_evaluation` for the fixed-model comparison.
+See [final performance](reports/final_performance.md) for the historical
+replay and delivery checks.
+
+## Nested temporal evaluation
+
+Run `python main.py evaluate-nested --config config.yaml` after cleaning.
+The command reads the cleaned training CSV only. It writes fold dates,
+selected configurations, row counts, thresholds and scores to
+`reports/nested_temporal.json` and records runtime versions alongside it.
+It leaves the saved models and production threshold unchanged.
+
+The last 20% of rows by purchase date and ID (including all ties on the
+boundary date) form a separate historical replay. Development ends at least
+90 days before that period. Four expanding outer folds cover the last half
+of development. Three expanding inner folds cover the last half of each
+outer training period. Both levels enforce the same 90-day gap.
+
+Each inner search screens the configured model families across Baseline,
+All ratios and Pace and regularity, plus the configured All engineered
+logistic pipeline. It tunes the winning combination on the same inner folds.
+Classification maximizes mean ROC AUC, then selects the threshold by mean
+inner F1 (ties favor proximity to 0.50). Regression minimizes mean RMSE in
+euros on actual returners with observed spending. Preprocessing is fitted
+inside each training split. Each winner is refitted on its eligible training
+history before scoring the next block.
+
+The final replay repeats the inner search on the full eligible development
+history. Its scores are separate from the unweighted outer means. Earlier
+experiments already examined these dates, so this measures the selection
+procedure retrospectively. An independent test requires fresh labeled dates
+with the protocol frozen before inspecting outcomes.
 
 ## Supplementary evaluations
 

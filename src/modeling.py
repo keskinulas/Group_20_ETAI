@@ -12,6 +12,7 @@ from sklearn.linear_model import LogisticRegression
 from sklearn.pipeline import Pipeline
 from sklearn.preprocessing import StandardScaler
 
+from .geography import GeographyFeatures
 from .evaluation import _make_pipeline
 from .features import engineer_features, EXCLUDED_FEATURE_COLUMNS
 
@@ -101,11 +102,17 @@ def build_selected_model(purchases, task, config):
         inputs = engineer_features(purchases).drop(columns=EXCLUDED_FEATURE_COLUMNS, errors="ignore")
         numeric = inputs.select_dtypes(include="number").columns.tolist()
         categorical = [column for column in inputs if column not in numeric]
+        if choice.get("geography"):
+            inputs["purchase_date"] = purchases.get("purchase_date", pd.NaT)
+            numeric.extend(GeographyFeatures.columns)
         model = _make_pipeline(
             numeric, categorical, choice["one_hot_min_frequency"],
             LogisticRegression(random_state=config["seed"]),
             numeric_scaler=choice["scaler"], seed=config["seed"],
         )
+        if choice.get("geography"):
+            geo = GeographyFeatures(gap=config["modeling"]["gap_days"])
+            model = Pipeline([("geography", geo), *model.steps])
     else:
         inputs = make_feature_sets(purchases, config)[choice["features"]]
         model = make_models(task, config)[choice["model"]]

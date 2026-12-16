@@ -10,32 +10,26 @@ python main.py train --config config.yaml
 python main.py explain --config config.yaml --input purchase.json
 ```
 
-The command saves `outputs/explanations/global_permutation_importance.csv` and
-`outputs/explanations/local_explanations.json`. Both files include results for
-classification and spending regression.
+The `explain` command writes three files under `outputs/explanations/`.
 
-## What the outputs mean
+- `global_permutation_importance.csv` measures individual columns.
+- `grouped_permutation_importance.csv` shuffles related columns together
+  using the same row permutation within a group. Both CSVs summarize five
+  repeats on fitted training rows. Larger drops in ROC AUC or increases in
+  spending MAE indicate greater model reliance. Groups preserve internal
+  relationships but can break dependencies across groups.
+- `local_explanations.json` contains SHAP values for the requested purchase.
+  Add all contributions to the base value to recover `explained_output`.
+  Logistic regression uses LinearExplainer with a correlation-aware Impute
+  masker and 1,000 sampled permutations. Each categorical variable enters
+  as its fitted one-hot logit contribution. Apply the sigmoid to the total
+  log-odds to recover the probability. Extra Trees uses path-dependent
+  TreeExplainer in euros conditional on returning. Missingness indicators
+  can appear separately. Neither explanation attributes the combined
+  expected spending estimate.
 
-- Global importance permutes one input column at a time over the full labeled
-  training rows. Classification importance is the decrease in ROC AUC;
-  regression importance is the decrease in negative MAE (equivalently, the
-  increase in MAE). `importance_mean` and `importance_std` summarize five
-  permutations.
-- Individual explanations replace one feature at a time in the specified
-  purchase with that feature's training median (numeric) or mode (categorical).
-  `output_delta` is the original model output minus the output after that
-  replacement: probability for classification, predicted spending for
-  regression. Results do not sum to the original prediction.
-- These are model-behavior diagnostics, not causal effects. Correlated features,
-  interactions and unrealistic median/mode combinations can affect the
-  interpretation. Global importances are measured on rows used to fit the final
-  pipelines, so they describe fitted-data reliance and are not validation
-  performance.
-
-The regression model predicts spending conditional on an observed return
-(`spend_next_90d` is trained only on positive classification labels with an
-observed spending target). Batch spending is exported only for purchases
-classified as returning.
+These diagnostics describe fitted model behavior. They cannot establish
+causation or measure performance on unseen rows.
 
 ## Evaluation limitations
 

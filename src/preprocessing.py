@@ -233,6 +233,11 @@ def clean_dataset(
             **rule,
         }
 
+    # Preserve the nonnegative defaults when callers supply a partial config.
+    for column in ("days_since_previous_purchase", "prior_mean_gap_days",
+                   "prior_std_gap_days", "spend_365d"):
+        numeric_rules.setdefault(column, {"min": 0, "action": "set_missing"})
+
     numeric_columns = list(
         dict.fromkeys([
             *config.get("numeric_text_columns", []),
