@@ -1,5 +1,6 @@
 import unittest
 
+import numpy as np
 import pandas as pd
 
 from src.features import build_feature_matrix, engineer_features
@@ -7,27 +8,43 @@ from src.preprocessing import clean_dataset, merge_with_clientes
 
 
 class FeatureEngineeringTests(unittest.TestCase):
-    def test_ratio_features_preserve_missing_values_and_use_plus_one(self) -> None:
+    def test_ratio_features_preserve_missing_values_and_clip_denominators(self) -> None:
         frame = pd.DataFrame(
             {
-                "spend_90d": [90.0, None],
-                "spend_365d": [300.0, 100.0],
-                "purchase_count_90d": [9.0, 1.0],
-                "purchase_count_365d": [30.0, 10.0],
-                "prior_mean_gap_days": [30.0, None],
-                "days_since_previous_purchase": [60.0, 5.0],
-                "prior_std_gap_days": [10.0, None],
+                "spend_90d": [90.0, None, 90.0],
+                "spend_365d": [300.0, 100.0, 0.0],
+                "purchase_count_90d": [9.0, 1.0, 1.0],
+                "purchase_count_365d": [30.0, 10.0, 0.0],
+                "prior_mean_gap_days": [30.0, None, 0.0],
+                "days_since_previous_purchase": [60.0, 5.0, 0.0],
+                "prior_std_gap_days": [10.0, None, 0.0],
             }
         )
 
         featured = engineer_features(frame)
 
-        self.assertEqual(featured.loc[0, "spend_90d_share_of_365d"], 90.0 / 301.0)
+        self.assertEqual(featured.loc[0, "spend_90d_share_of_365d"], 90.0 / 300.0)
         self.assertEqual(
-            featured.loc[0, "purchase_count_90d_share_of_365d"], 9.0 / 31.0
+            featured.loc[0, "purchase_count_90d_share_of_365d"], 9.0 / 30.0
         )
+        self.assertEqual(featured.loc[2, "spend_90d_share_of_365d"], 90.0)
         self.assertTrue(pd.isna(featured.loc[1, "spend_90d_share_of_365d"]))
         self.assertTrue(pd.isna(featured.loc[1, "relative_recency_ratio"]))
+        self.assertEqual(featured["has_gap_history"].tolist(), [1, 0, 1])
+
+    def test_nonpositive_cost_does_not_create_an_order_margin(self) -> None:
+        featured = engineer_features(
+            pd.DataFrame(
+                {
+                    "Total Liquido": [100.0, 100.0, 100.0],
+                    "Custo": [-1.0, 0.0, 10.0],
+                }
+            )
+        )
+
+        self.assertTrue(pd.isna(featured.loc[0, "order_margin"]))
+        self.assertTrue(pd.isna(featured.loc[1, "order_margin"]))
+        self.assertEqual(featured.loc[2, "order_margin"], 0.9)
 
     def test_calendar_and_historical_features_are_row_wise(self) -> None:
         frame = pd.DataFrame(
@@ -43,11 +60,16 @@ class FeatureEngineeringTests(unittest.TestCase):
 
         featured = engineer_features(frame)
 
-        self.assertEqual(featured.loc[0, "purchase_month"], 1)
-        self.assertEqual(featured.loc[0, "purchase_quarter"], 1)
-        self.assertEqual(featured.loc[0, "purchase_dayofweek"], 0)
+        self.assertTrue(np.isclose(featured.loc[0, "month_sin"], 0.5))
+        self.assertTrue(np.isclose(featured.loc[0, "month_cos"], np.sqrt(3) / 2))
+        self.assertTrue(np.isclose(featured.loc[0, "dow_sin"], 0.0))
+        self.assertTrue(np.isclose(featured.loc[0, "dow_cos"], 1.0))
+        self.assertTrue(np.isclose(featured.loc[1, "month_sin"], np.sqrt(3) / 2))
+        self.assertTrue(np.isclose(featured.loc[1, "month_cos"], -0.5))
+        self.assertTrue(pd.isna(featured.loc[2, "month_sin"]))
+        self.assertTrue(pd.isna(featured.loc[2, "dow_cos"]))
         self.assertEqual(featured.loc[1, "historical_ticket_range"], 300.0)
-        self.assertEqual(featured.loc[0, "liquido_vs_historical_max"], 150.0 / 201.0)
+        self.assertEqual(featured.loc[0, "liquido_vs_historical_max"], 150.0 / 200.0)
 
     def test_feature_matrix_excludes_ids_noise_dates_and_targets(self) -> None:
         frame = pd.DataFrame(
@@ -73,7 +95,10 @@ class FeatureEngineeringTests(unittest.TestCase):
         }
 
         self.assertTrue(excluded.isdisjoint(matrix.columns))
-        self.assertIn("purchase_month", matrix.columns)
+        self.assertIn("month_sin", matrix.columns)
+        self.assertIn("month_cos", matrix.columns)
+        self.assertIn("dow_sin", matrix.columns)
+        self.assertIn("dow_cos", matrix.columns)
 
 
 class CleaningProtocolTests(unittest.TestCase):

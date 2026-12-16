@@ -12,10 +12,8 @@ from sklearn.linear_model import LogisticRegression
 from sklearn.pipeline import Pipeline
 from sklearn.preprocessing import PowerTransformer
 
-from .customer_history import CustomerHistoryEncoder
 from .evaluation import _make_pipeline
 from .features import engineer_features, EXCLUDED_FEATURE_COLUMNS
-from .geography import GeographyFeatures
 
 
 def core_ratio_features(purchases):
@@ -98,30 +96,13 @@ def make_models(task, config):
 def build_selected_model(purchases, task, config):
     """Return the configured feature matrix and unfitted selected pipeline."""
     choice = config["modeling"]["selected"][task]
-    customer_col = config.get("data", {}).get("customer_id_column", "customer_id")
-    drop_cols = [column for column in EXCLUDED_FEATURE_COLUMNS if column != customer_col]
-
     if choice["features"] == "All engineered":
         if task != "Classification" or choice["model"] != "Logistic Regression":
             raise ValueError("The engineered selection is configured for Logistic Regression.")
-        inputs = engineer_features(purchases).drop(columns=drop_cols, errors="ignore")
-        hist_col = "customer_hist_repeat_rate"
-
-        if choice.get("geography"):
-            inputs["purchase_date"] = purchases.get("purchase_date", pd.NaT)
-
-        post_hist_cols = [col for col in inputs.columns if col != customer_col] + [hist_col]
-        numeric = [
-            col for col in post_hist_cols
-            if col == hist_col or (col in inputs.columns and pd.api.types.is_numeric_dtype(inputs[col]))
-        ]
-        if choice.get("geography"):
-            for geo_col in GeographyFeatures.columns:
-                if geo_col not in numeric:
-                    numeric.append(geo_col)
-        categorical = [col for col in post_hist_cols if col not in numeric]
-
-        inner_model = _make_pipeline(
+        inputs = engineer_features(purchases).drop(columns=EXCLUDED_FEATURE_COLUMNS, errors="ignore")
+        numeric = inputs.select_dtypes(include="number").columns.tolist()
+        categorical = [column for column in inputs if column not in numeric]
+        model = _make_pipeline(
             numeric,
             categorical,
             choice["one_hot_min_frequency"],
@@ -129,45 +110,7 @@ def build_selected_model(purchases, task, config):
             numeric_scaler=choice["scaler"],
             seed=config["seed"],
         )
-        steps = [
-            (
-                "customer_history",
-                CustomerHistoryEncoder(
-                    customer_col=customer_col,
-                    smoothing=5.0,
-                    output_col=hist_col,
-                    drop_customer_col=True,
-                ),
-            ),
-            ("estimator", inner_model),
-        ]
-        if choice.get("geography"):
-            geo = GeographyFeatures(gap=config["modeling"]["gap_days"])
-            steps.insert(0, ("geography", geo))
-        model = Pipeline(steps)
     else:
-        raw_view = make_feature_sets(purchases, config)[choice["features"]].copy()
-        if customer_col in purchases.columns and customer_col not in raw_view.columns:
-            raw_view[customer_col] = purchases[customer_col]
-        inputs = raw_view
-        hist_col = "customer_hist_target_rate"
-        base_model = make_models(task, config)[choice["model"]]
-        model = Pipeline([
-            (
-                "customer_history",
-                CustomerHistoryEncoder(
-                    customer_col=customer_col,
-                    smoothing=5.0,
-                    output_col=hist_col,
-                    drop_customer_col=True,
-                ),
-            ),
-            ("estimator", base_model),
-        ])
-
-    params = dict(choice.get("parameters", {}))
-    estimator_params = {
-        (key if key.startswith("estimator__") else f"estimator__{key}"): value
-        for key, value in params.items()
-    }
-    return inputs, model.set_params(**estimator_params)
+        inputs = make_feature_sets(purchases, config)[choice["features"]]
+        model = make_models(task, config)[choice["model"]]
+    return inputs, model.set_params(**choice["parameters"])

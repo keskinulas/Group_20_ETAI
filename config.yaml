@@ -200,7 +200,6 @@ modeling:
   selected:
     Classification:
       model: Logistic Regression
-      geography: true
       features: All engineered
       scaler: PowerTransformer
       one_hot_min_frequency: 5

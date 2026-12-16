@@ -3,10 +3,30 @@ import unittest
 import numpy as np
 import pandas as pd
 
-from src.terminal import make_batch_outputs
+from src.modeling import build_selected_model
+from src.terminal import PROJECT_ROOT, load_config, make_batch_outputs
 
 
 class TerminalPredictionTests(unittest.TestCase):
+    def test_selected_pipeline_uses_neither_history_nor_geography_encoders(self) -> None:
+        config = load_config(PROJECT_ROOT / "config.yaml")
+        purchases = pd.DataFrame(
+            {
+                "customer_id": ["a", "b"],
+                "purchase_date": pd.to_datetime(["2024-01-01", "2024-02-01"]),
+                "spend_90d": [10.0, 20.0],
+                "commercial_region": ["north", "south"],
+                "municipality": ["A", "B"],
+            }
+        )
+
+        inputs, model = build_selected_model(purchases, "Classification", config)
+
+        self.assertNotIn("customer_id", inputs.columns)
+        self.assertNotIn("purchase_date", inputs.columns)
+        self.assertNotIn("customer_history", model.named_steps)
+        self.assertNotIn("geography", model.named_steps)
+
     def test_batch_outputs_use_inclusive_threshold_and_only_returners_for_spend(self) -> None:
         test = pd.DataFrame({"ID": ["a", "b", "c"]})
 
