@@ -47,15 +47,6 @@ WINDOW_DELTA_FEATURE_COLUMNS = (
     "purchase_count_180_to_365d",
 )
 
-WINDOW_DELTA_FEATURE_COLUMNS = (
-    "spend_30_to_90d",
-    "spend_90_to_180d",
-    "spend_180_to_365d",
-    "purchase_count_30_to_90d",
-    "purchase_count_90_to_180d",
-    "purchase_count_180_to_365d",
-)
-
 
 def _ratio(numerator: pd.Series, denominator: pd.Series) -> pd.Series:
     """Compute a row-wise ratio while preserving structural missing values."""

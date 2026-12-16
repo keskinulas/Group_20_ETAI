@@ -1,0 +1,173 @@
+{
+  "status": "fixed retained selection; development evaluation, not independent final performance",
+  "training_file": "C:\\Users\\anton\\Desktop\\Mestrado\\Group_20_ETAI\\data\\processed\\train.csv",
+  "development_search": {
+    "Classification": {
+      "model": "Logistic Regression",
+      "features": "All ratios",
+      "parameters": {
+        "model__C": 1.0
+      },
+      "development_score": 0.7973514434024791,
+      "threshold": 0.45
+    },
+    "Regression": {
+      "model": "Extra Trees",
+      "features": "Pace and regularity",
+      "parameters": {
+        "model__max_features": 1.0,
+        "model__min_samples_leaf": 5
+      },
+      "development_score": 2178.257106722005
+    }
+  },
+  "selected": {
+    "Classification": {
+      "model": "Logistic Regression",
+      "features": "All engineered",
+      "scaler": "PowerTransformer",
+      "one_hot_min_frequency": 5,
+      "parameters": {
+        "model__C": 0.1,
+        "model__max_iter": 2000
+      },
+      "threshold": 0.41
+    },
+    "Regression": {
+      "model": "Extra Trees",
+      "features": "Pace and regularity",
+      "parameters": {
+        "model__max_features": 1.0,
+        "model__min_samples_leaf": 5
+      }
+    }
+  },
+  "development_search_threshold_results": [
+    {
+      "Threshold": 0.2,
+      "F1": 0.7030337861717659,
+      "Precision": 0.5439469952339057,
+      "Recall": 0.9985059108622326
+    },
+    {
+      "Threshold": 0.3,
+      "F1": 0.7185051241423613,
+      "Precision": 0.5684118043696683,
+      "Recall": 0.9801564601698756
+    },
+    {
+      "Threshold": 0.35,
+      "F1": 0.7365662302867518,
+      "Precision": 0.6049836525980035,
+      "Recall": 0.9428052816166037
+    },
+    {
+      "Threshold": 0.4,
+      "F1": 0.7483180909080387,
+      "Precision": 0.6440617160518826,
+      "Recall": 0.8939569954302141
+    },
+    {
+      "Threshold": 0.41,
+      "F1": 0.7488441555087247,
+      "Precision": 0.6530548347662125,
+      "Recall": 0.8785957230133917
+    },
+    {
+      "Threshold": 0.45,
+      "F1": 0.7506250081857196,
+      "Precision": 0.6828486277026177,
+      "Recall": 0.8343196645558432
+    },
+    {
+      "Threshold": 0.5,
+      "F1": 0.7454831205831566,
+      "Precision": 0.7173336380278584,
+      "Recall": 0.7767276981229082
+    },
+    {
+      "Threshold": 0.55,
+      "F1": 0.7332816633766418,
+      "Precision": 0.7466892236983208,
+      "Recall": 0.7211430169419835
+    },
+    {
+      "Threshold": 0.6,
+      "F1": 0.7230670578298457,
+      "Precision": 0.7809082779715918,
+      "Recall": 0.6743169622074189
+    },
+    {
+      "Threshold": 0.7,
+      "F1": 0.6720789289262509,
+      "Precision": 0.8291129452172584,
+      "Recall": 0.5677636162829445
+    },
+    {
+      "Threshold": 0.8,
+      "F1": 0.5791430801982403,
+      "Precision": 0.8786250316061742,
+      "Recall": 0.4369350112335968
+    }
+  ],
+  "retained_development_metrics": {
+    "Classification": {
+      "folds": [
+        {
+          "Period": "2021-07-31",
+          "ROC AUC": 0.832004857690862,
+          "Average precision": 0.8739881535600815,
+          "Accuracy": 0.7260061919504643,
+          "F1": 0.766798418972332
+        },
+        {
+          "Period": "2022-07-13",
+          "ROC AUC": 0.7764133456904541,
+          "Average precision": 0.7880399085394412,
+          "Accuracy": 0.7080745341614907,
+          "F1": 0.7142857142857143
+        },
+        {
+          "Period": "2023-06-17",
+          "ROC AUC": 0.7955560515319471,
+          "Average precision": 0.8664962745331081,
+          "Accuracy": 0.7149460708782742,
+          "F1": 0.7752126366950183
+        }
+      ],
+      "mean": {
+        "ROC AUC": 0.8013247516377544,
+        "Average precision": 0.8428414455442103,
+        "Accuracy": 0.7163422656634099,
+        "F1": 0.7520989233176882
+      }
+    },
+    "Regression": {
+      "folds": [
+        {
+          "Period": "2021-07-31",
+          "RMSE": 2327.804719605184,
+          "MAE": 1387.6959791238526,
+          "R2": 0.4524148999185297
+        },
+        {
+          "Period": "2022-07-13",
+          "RMSE": 1723.8573887911853,
+          "MAE": 1126.8127508297046,
+          "R2": 0.5280257666891686
+        },
+        {
+          "Period": "2023-06-17",
+          "RMSE": 2483.109211769646,
+          "MAE": 1276.602890194644,
+          "R2": 0.42165743633207353
+        }
+      ],
+      "mean": {
+        "RMSE": 2178.257106722005,
+        "MAE": 1263.7038733827337,
+        "R2": 0.4673660343132573
+      }
+    }
+  }
+}

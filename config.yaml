@@ -167,16 +167,53 @@ outputs:
   spending_csv: outputs/spending_predictions.csv
   metrics_json: outputs/metrics.json
 
-validation:
-  test_size: 0.2
-  # Confirm an appropriate split strategy after inspecting customer/time fields.
-  strategy: null
+# Main experiment settings used by notebooks/baseline_models.ipynb.
+modeling:
+  validation_fraction: 0.2
+  period_starts: [0.6, 0.7, 0.8]
+  gap_days: 90
+  threshold: 0.5
+  threshold_candidates: [0.2, 0.3, 0.35, 0.4, 0.41, 0.45, 0.5, 0.55, 0.6, 0.7, 0.8]
+  report_path: reports/modeling_results.json
+  baseline_features:
+    - Total a Pagar
+    - days_since_previous_purchase
+    - prior_purchase_count
+    - prior_mean_purchase_value
+    - purchase_count_90d
+    - spend_90d
+  candidates:
+    Classification: [Random Forest, Logistic Regression, Extra Trees, Gradient Boosting, Histogram Gradient Boosting]
+    Regression: [Random Forest, Extra Trees, Gradient Boosting, Histogram Gradient Boosting]
+  parameters:
+    Random Forest: {n_estimators: 100, min_samples_leaf: 5}
+    Extra Trees: {n_estimators: 100, min_samples_leaf: 5}
+    Logistic Regression: {max_iter: 1000}
+  # Retained after the comparison on identical temporal blocks.
+  selected:
+    Classification:
+      model: Logistic Regression
+      features: All engineered
+      scaler: PowerTransformer
+      one_hot_min_frequency: 5
+      parameters: {model__C: 0.1, model__max_iter: 2000}
+      threshold: 0.41
+    Regression:
+      model: Extra Trees
+      features: Pace and regularity
+      parameters: {model__max_features: 1.0, model__min_samples_leaf: 5}
+  tuning:
+    Random Forest: {model__min_samples_leaf: [2, 5], model__max_features: [0.75, 1.0]}
+    Extra Trees: {model__min_samples_leaf: [2, 5], model__max_features: [0.75, 1.0]}
+    Logistic Regression: {model__C: [0.1, 1.0, 10.0]}
+    Gradient Boosting: {model__learning_rate: [0.05, 0.1], model__max_depth: [2, 3]}
+    Histogram Gradient Boosting: {model__learning_rate: [0.05, 0.1], model__max_leaf_nodes: [15, 31]}
 
+# Supplementary diagnostics; these do not select the final notebook solution.
 evaluation:
   folds: 5
   one_hot_min_frequency: 5
   report_path: reports/grouped_cv_results.md
-  window_feature_report_path: reports/window_delta_grouped_comparison.md
 
 temporal_evaluation:
   folds: 5
@@ -184,21 +221,3 @@ temporal_evaluation:
   validation_fraction: 0.5
   classification_threshold: 0.5
   report_path: reports/temporal_cv_results.md
-
-classification:
-  model: random_forest
-  threshold: 0.5
-  hyperparameters:
-    n_estimators: 300
-    max_depth: null
-    min_samples_leaf: 2
-    class_weight: balanced
-    n_jobs: -1
-
-regression:
-  model: random_forest
-  hyperparameters:
-    n_estimators: 300
-    max_depth: null
-    min_samples_leaf: 2
-    n_jobs: -1

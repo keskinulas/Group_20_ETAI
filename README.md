@@ -6,7 +6,9 @@ Predict whether a customer will make another purchase within 90 days of the curr
 
 ## Project status
 
-The repository includes a config-driven CSV cleaning step. The training and prediction commands below describe the planned interface.
+The main modeling workflow is `notebooks/baseline_models.ipynb`. It compares five classifiers and four regressors, selects feature views, tunes the best family per task, and searches a classification threshold. Shared feature and candidate builders are in `src/modeling.py`; experiment settings are in `config.yaml`.
+
+Cleaning, audits and evaluation metadata are implemented. Final saved-model training, batch/single-purchase prediction and explainability are still delivery work; this simplification does not claim that those requirements are finished.
 
 ## Setup
 
@@ -36,17 +38,15 @@ If PowerShell blocks activation, install dependencies with `.\.venv\Scripts\pyth
 
 Place `train.csv`, `test.csv`, `sample_submission.csv` and the optional `clientes.csv` in the local `data/raw/` directory. Configure file paths and column names in `config.yaml`. Raw data, virtual environments, trained models and generated outputs are excluded from Git. All configuration paths are relative to the repository root.
 
-Planned directories:
+Repository layout:
 
 ```text
-notebooks/  # 01_data_exploration, 02_classification, 03_regression, 04_explainability
-src/        # data.py, features.py, train.py, predict_batch.py, predict_one.py
-data/raw/   # Local CSV files
-models/     # Saved pipelines produced during training
-outputs/    # Prediction CSV files and evaluation results
+notebooks/  # Exploration and the main baseline_models.ipynb workflow
+src/        # Cleaning, features, shared model builders, diagnostic evaluations
+reports/    # Development results, audit and configuration/environment snapshots
+data/raw/   # Supplied CSV files
+data/processed/  # Cleaned and engineered data
 ```
-
-The notebooks will document cleaning decisions, model comparisons and explainability analyses for both models. Training, batch prediction and single-purchase prediction will share the same feature generation logic. Saved pipelines will include preprocessing.
 
 ## Clean train and test data
 
@@ -79,31 +79,43 @@ python main.py feature --config config.yaml
 
 Alongside the existing features, this derives historical spend and purchase-count differences for the 30–90, 90–180 and 180–365 day windows. These candidates use purchase history available at the current purchase date and are evaluated with the temporal validation command before being selected for final models.
 
-## Evaluate classification and spending
+## Main modeling workflow
 
-After generating the cleaned and featured CSVs, run:
+1. Run `python main.py clean --config config.yaml`.
+2. Open `notebooks/baseline_models.ipynb` and run it from top to bottom.
+3. Inspect the feature/model comparisons and the final parameter/threshold search.
+
+The notebook reuses its original six baseline features, ten core ratios, three chronological development periods and five/four candidate algorithms. `modeling` in `config.yaml` controls the feature list, time gap, periods, seed-dependent model settings, parameter grids and thresholds. Numeric preprocessing is fitted only on each training period. Regression uses observed spending among actual returning customers.
+
+The development search and retained model configuration are written to `reports/modeling_results.json`, with the exact YAML and key package versions in `reports/modeling_results.metadata.json`. Selection scores are development results: these periods have already been inspected and reused to choose features/models. They are not an independent final performance estimate. The classification comparison/tuning uses ROC AUC, regression uses RMSE, and the decision threshold uses mean fold F1 with precision/recall reported. Optional geography is an ablation, not automatically part of the numeric model selection.
+
+`src/modeling.py` is the single definition of the notebook's feature views and candidate pipelines, so future training/prediction can import the same builders. The retained pair has one definition under `modeling.selected` in the YAML. `build_selected_model` reuses the existing feature/preprocessing functions to construct it: the previous classifier (67 engineered features, median numeric imputation, PowerTransformer, categorical imputation/one-hot encoding, Logistic Regression C=0.1, threshold 0.41) and the simplified regressor (Extra Trees, pace/regularity features, 100 trees, min_samples_leaf=5, max_features=1.0). The choice follows the paired comparison in `reports/comparison_before_after.md`. The notebook's final cell evaluates this pair with the existing temporal evaluator and records it separately from the exploratory search. Rerunning the search does not overwrite the retained choice.
+
+## Supplementary evaluations
+
+These commands preserve previous diagnostics, using the broader engineered feature matrix rather than the notebook's selected views:
 
 ```bash
+python main.py feature --config config.yaml
 python main.py evaluate --config config.yaml
-```
-
-The evaluation compares shuffled `KFold` by row with `GroupKFold` grouped by `customer_id` for both targets. Regression uses only rows with an observed spending target; missing values are not interpreted as zero. It evaluates `LogisticRegression` and `HistGradientBoostingClassifier` for classification, plus `Ridge` and `HistGradientBoostingRegressor` for regression, with five numeric transformations. It also compares the full feature set, base features without the 19 ratio columns, and the ratio columns alone on the same folds. Imputation and each scaler are fitted inside the training fold. The command reports mean and standard deviation of fold metrics, checks all model/scaler pipelines on the test features, and writes the results to `reports/grouped_cv_results.md`. It also saves the exact configuration and runtime package versions to `reports/grouped_cv_results.metadata.json`. Fold count and rare-category grouping are configurable under `evaluation`.
-
-For a chronological 90-day gap validation, run:
-
-```bash
 python main.py evaluate-temporal --config config.yaml
 ```
 
-This sorts training rows by purchase date and ID, then evaluates the final half in five chronological blocks. Every expanding training fold ends no later than 90 days before its validation block starts. It compares `LogisticRegression` and `HistGradientBoostingClassifier`, plus `Ridge`, `HistGradientBoostingRegressor`, and `RandomForestRegressor` (and LightGBM when installed). For regression, it evaluates both `log1p`/`expm1` and direct euro targets, filtering out missing targets separately in each fold. All feature imputers, categorical encoders, and scalers are fitted within the training pipeline. The report, including fold metrics and mean ± standard deviation, is written to `reports/temporal_cv_results.md`; the exact configuration and runtime package versions are saved to `reports/temporal_cv_results.metadata.json`.
+`evaluate` compares row-shuffled and customer-grouped validation with five numeric scalers. `evaluate-temporal` compares chronological folds with a 90-day gap and direct/log-transformed regression targets. Both save reports and configuration/environment metadata. They are sensitivity analyses, not a second procedure for selecting the final notebook solution. Do not compare their scores directly with the notebook without checking features, model settings and periods.
 
-The comparison of the six historical window-delta features against the same temporal folds is documented in `reports/window_delta_feature_comparison.md`.
+The separate `compare-window-features`, `compare-window-features-temporal`, `tune-models` and `tune-threshold` commands have been retired. Their relevant findings remain documented in `reports/README.md`; tuning and threshold selection now belong to the notebook.
 
-To compare these features on identical customer-grouped folds, run `python main.py compare-window-features --config config.yaml`. The report path is set by `evaluation.window_feature_report_path`.
+`requirements-lock.txt` records the previously captured environment. Install it with `python -m pip install -r requirements-lock.txt`. Each new notebook run records the packages actually used.
 
-`requirements-lock.txt` records the installed package versions for the current environment. Install those pinned versions with `python -m pip install -r requirements-lock.txt` to recreate that environment.
+## Remaining delivery requirements
 
+- Final training from raw input to two saved pipelines, including shared feature generation.
+- Batch predictions for every test row and a client interface for a new/returning customer, loading models without retraining.
+- Coherent classification and conditional spending outputs.
+- Global and individual explanations for both final models.
+- A justified final assessment with the reuse of development data made explicit.
 
+The model comparison, feature selection, tuning and threshold search remain in the notebook; they have not been removed to shorten the project. Optional spend intervals and additional outlier models can wait until the required solution works.
 
 ## Planned commands
 
@@ -140,4 +152,4 @@ The repository is named `Group_20_ETAI`. The handbook requires the submission ar
 - Prediction must load saved pipelines without retraining. Keep configurable choices in `config.yaml`.
 - Lazy Predict and similar AutoML tools are prohibited. Group members must be able to explain and defend every step included in the notebooks and code.
 
-Source: ETAI Project - 2627, sections II–VI. The PDF was reviewed locally and is not included in this repository.
+Source: ETAI Project - 2627, sections II–VI; the PDF is available locally and ignored by Git.
