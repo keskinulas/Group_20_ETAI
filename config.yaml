@@ -166,6 +166,7 @@ outputs:
   kaggle_csv: outputs/kaggle_submission.csv
   spending_csv: outputs/spending_predictions.csv
   metrics_json: outputs/metrics.json
+  explanations_dir: outputs/explanations
 
 # Main experiment settings used by notebooks/baseline_models.ipynb.
 modeling:

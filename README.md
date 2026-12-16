@@ -79,13 +79,70 @@ python main.py feature --config config.yaml
 
 Alongside the existing features, this derives historical spend and purchase-count differences for the 30–90, 90–180 and 180–365 day windows. These candidates use purchase history available at the current purchase date and are evaluated with the temporal validation command before being selected for final models.
 
-## Main modeling workflow
+## Selected models and terminal workflow
 
-1. Run `python main.py clean --config config.yaml`.
-2. Open `notebooks/baseline_models.ipynb` and run it from top to bottom.
-3. Inspect the feature/model comparisons and the final parameter/threshold search.
+The notebook `notebooks/baseline_models.ipynb` retains the model comparison,
+feature selection, tuning and threshold experiments. It is not required to train
+or use the fixed selected models from the terminal:
 
-The notebook reuses its original six baseline features, ten core ratios, three chronological development periods and five/four candidate algorithms. `modeling` in `config.yaml` controls the feature list, time gap, periods, seed-dependent model settings, parameter grids and thresholds. Numeric preprocessing is fitted only on each training period. Regression uses observed spending among actual returning customers.
+```bash
+python main.py train --config config.yaml
+python main.py predict-batch --config config.yaml
+python main.py predict-one --config config.yaml --input purchase.json
+python main.py explain --config config.yaml --input purchase.json
+```
+
+`train` starts from raw train/test/customer data, runs the configured cleaning and
+feature-generation functions, and fits the two fixed selections through
+`build_selected_model`. It saves each fitted pipeline, its input column order,
+selected parameters, full project configuration, threshold and runtime metadata
+to the configured model paths. Classification uses all available binary labels;
+spending regression uses only rows classified as returning with observed
+`spend_next_90d`.
+
+`predict-batch` uses the saved pipelines without fitting them again. It refreshes
+the clean/feature CSVs from the raw inputs, writes a Kaggle CSV with one binary
+`repeat_purchase_90d` decision for every test row, and writes a separate
+`ID,repeat_purchase_90d,spend_next_90d` CSV for predicted returners only. The
+decision threshold is loaded from the saved model artifact (currently `0.41`).
+The Kaggle column order is checked against `sample_submission.csv`.
+
+`purchase.json` must be a JSON object with the `Total a Pagar` current-purchase
+value and any known purchase-time history/category fields used by the models.
+Fields not provided are handled by the fitted pipeline's imputation. Do not
+include either target. For example:
+
+```json
+{
+  "ID": "new-purchase-1",
+  "customer_id": "customer-42",
+  "Total a Pagar": 558.11,
+  "purchase_date": "2026-10-29",
+  "prior_purchase_count": 2,
+  "prior_total_spend": 858.30,
+  "days_since_previous_purchase": 79,
+  "purchase_count_90d": 1,
+  "spend_90d": 349.49
+}
+```
+
+`predict-one` prints the probability, the threshold-based binary decision, the
+conditional spending estimate, and `spend_next_90d` (null when the customer is
+not classified as returning). Optional customer attributes are joined when a
+customer ID and the configured customer file are available.
+
+`explain` writes `outputs/explanations/global_permutation_importance.csv` and
+`outputs/explanations/local_explanations.json` for both selected models. Global
+importance uses ROC AUC for classification and negative MAE for regression.
+Individual explanations compare the purchase prediction with predictions where
+each input feature is replaced, one at a time, by the training median or mode.
+They are model-behavior diagnostics, not causal effects; correlated features and
+interactions mean local deltas do not sum to the prediction.
+
+The notebook reuses its original six baseline features, ten core ratios, three
+chronological development periods and five/four candidate algorithms.
+`modeling` in `config.yaml` controls these experiment settings. Numeric
+preprocessing is fitted only on each training period.
 
 The development search and retained model configuration are written to `reports/modeling_results.json`, with the exact YAML and key package versions in `reports/modeling_results.metadata.json`. Selection scores are development results: these periods have already been inspected and reused to choose features/models. They are not an independent final performance estimate. The classification comparison/tuning uses ROC AUC, regression uses RMSE, and the decision threshold uses mean fold F1 with precision/recall reported. Optional geography is an ablation, not automatically part of the numeric model selection.
 
@@ -107,29 +164,31 @@ The separate `compare-window-features`, `compare-window-features-temporal`, `tun
 
 `requirements-lock.txt` records the previously captured environment. Install it with `python -m pip install -r requirements-lock.txt`. Each new notebook run records the packages actually used.
 
-## Remaining delivery requirements
+## Evaluation limitations
 
-- Final training from raw input to two saved pipelines, including shared feature generation.
-- Batch predictions for every test row and a client interface for a new/returning customer, loading models without retraining.
-- Coherent classification and conditional spending outputs.
-- Global and individual explanations for both final models.
-- A justified final assessment with the reuse of development data made explicit.
+The selected model and the `0.41` threshold were chosen after inspecting and
+reusing development periods. The notebook's temporal scores therefore are not
+an independent final estimate and threshold gains are not an unbiased test.
+The grouped/temporal reports are sensitivity analyses with different split
+protocols and feature/model choices; their scores should not be compared as if
+they came from one identical experiment.
 
-The model comparison, feature selection, tuning and threshold search remain in the notebook; they have not been removed to shorten the project. Optional spend intervals and additional outlier models can wait until the required solution works.
+The grouped evaluation shows a material customer-split effect: classification
+ROC AUC for the selected HistGradientBoosting comparison falls from about
+`0.797` in shuffled row folds to about `0.783` in customer-grouped folds. The
+final selection is a different Logistic Regression, so those numbers are
+context, not its final score. For spend, the selected full-feature HistGradient
+Boosting comparison has grouped R² around `0.244`, while the simpler final
+Extra Trees model's retained temporal development R² is about `0.467`; neither
+value is an independent generalization estimate.
 
-## Planned commands
-
-Once the code is implemented and the configuration is complete:
-
-```bash
-python -m src.train --config config.yaml
-python -m src.predict_batch --config config.yaml
-python -m src.predict_one --config config.yaml --input purchase.json
-```
-
-`purchase.json` will contain a JSON object describing one purchase. Required fields will be documented once the data schema is verified. Single-purchase prediction will return the repeat-purchase probability, the classification decision using the configured threshold and the spending estimate.
-
-Batch prediction will produce a Kaggle CSV with `ID,repeat_purchase_90d` for every test row and a separate spending CSV with `ID,repeat_purchase_90d,spend_next_90d` for customers predicted to return. The Kaggle output will follow the structure of `sample_submission.csv`.
+Spending labels are observed only for a subset of purchases and evaluation is
+conditional on actual returners. Grouped regression folds are also sensitive to
+customers with exceptionally high spend. Explainability outputs are descriptive
+of these fitted pipelines and do not resolve these evaluation limitations.
+The next evaluation deliverable should be a genuinely untouched temporal
+holdout, including a frozen threshold and customer-aware reporting, before
+claiming final generalization performance.
 
 
 
