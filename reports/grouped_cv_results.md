@@ -1,25 +1,25 @@
 # CV and scaler comparison results
 
-Generato il: 2026-12-14
+Generated on: 2026-12-14
 
-## Dataset e protocollo
+## Dataset and protocol
 
-- Train: 6,469 righe; test: 986 righe.
-- Predittori: 67; righe valide classificazione: 6,469; righe valide regressione: 3,425; clienti: 607.
-- Regimi confrontati: `KFold(n_splits=5, shuffle=True, random_state=42)` e `GroupKFold(n_splits=5)`.
-- `KFold` mescola le righe e può collocare transazioni dello stesso cliente in training e validation. Con `GroupKFold`, ogni cliente rimane in un solo fold; la separazione è verificata per ogni fold.
-- Per la regressione si usano solo righe con `spend_next_90d` osservato. Il target viene trasformato con `log1p` per il fit e le predizioni sono riportate in euro con `expm1` e clipping a zero.
-- Seed dei modelli e di `QuantileTransformer`: 42. Deviazioni standard riportate come popolazione (`ddof=0`).
-- Imputazione numerica (`median`), scaler numerico e imputazione/codifica categorica (`most_frequent`, `OneHotEncoder(handle_unknown="ignore", min_frequency=5)`) sono dentro la pipeline e rifittati nel training fold.
-- Tutti i cinque scaler sono confrontati con entrambi i modelli di ogni task, inclusi i modelli HistGradientBoosting, come richiesto.
-- Da `X` sono esclusi ID, `customer_id`, data, `random_noise` e i due target.
-- La verifica sul test è stata eseguita per tutte le 20 combinazioni modello-scaler; tutte le predizioni sono finite.
+- Train: 6,469 rows; test: 986 rows.
+- Predictors: 67; valid classification rows: 6,469; valid regression rows: 3,425; customers: 607.
+- Validation protocols compared: `KFold(n_splits=5, shuffle=True, random_state=42)` and `GroupKFold(n_splits=5)`.
+- `KFold` shuffles rows and may place transactions from the same customer in both training and validation. With `GroupKFold`, each customer remains in a single fold; separation is verified for every fold.
+- Regression uses only rows with observed `spend_next_90d`. The target is transformed with `log1p` for fitting, and predictions are converted back to euros with `expm1` and clipped at zero.
+- Model and `QuantileTransformer` seed: 42. Standard deviations are reported as population standard deviations (`ddof=0`).
+- Numeric imputation (`median`), numeric scaling, and categorical imputation/encoding (`most_frequent`, `OneHotEncoder(handle_unknown="ignore", min_frequency=5)`) are inside the pipeline and refitted on each training fold.
+- All five scalers are compared with both models for each task, including the HistGradientBoosting models, as required.
+- `ID`, `customer_id`, date, `random_noise`, and both targets are excluded from `X`.
+- Test compatibility was checked for all 20 model-scaler combinations; all predictions were finite.
 
-## Classificazione: `repeat_purchase_90d`
+## Classification: `repeat_purchase_90d`
 
-Media ± deviazione standard sui 5 fold. Metrica: ROC AUC e Average Precision.
+Mean ± standard deviation over the 5 folds. Metrics: ROC AUC and Average Precision.
 
-| CV | Modello | Scaler numerico | ROC AUC | Average Precision |
+| CV | Model | Numeric scaler | ROC AUC | Average Precision |
 |---|---|---|---:|---:|
 | KFold | LogisticRegression | RobustScaler | 0.7838 ± 0.0060 | 0.8347 ± 0.0049 |
 | KFold | LogisticRegression | PowerTransformer | 0.7862 ± 0.0059 | 0.8371 ± 0.0054 |
@@ -42,11 +42,11 @@ Media ± deviazione standard sui 5 fold. Metrica: ROC AUC e Average Precision.
 | GroupKFold | HistGradientBoostingClassifier | Arcsinh + StandardScaler | 0.7858 ± 0.0250 | 0.8316 ± 0.0344 |
 | GroupKFold | HistGradientBoostingClassifier | StandardScaler | 0.7833 ± 0.0249 | 0.8322 ± 0.0347 |
 
-## Regressione: `spend_next_90d`
+## Regression: `spend_next_90d`
 
-Il target è mancante in 3,044 righe e osservato in 3,425. I valori mancanti non vengono convertiti in zero. I risultati riportano media ± deviazione standard sui 5 fold, dopo `expm1`.
+The target is missing for 3,044 rows and observed for 3,425. Missing values are not converted to zero. Results report the mean ± standard deviation over the 5 folds, after `expm1`.
 
-| CV | Modello | Scaler numerico | MAE (€) | RMSE (€) | R² |
+| CV | Model | Numeric scaler | MAE (€) | RMSE (€) | R² |
 |---|---|---|---:|---:|---:|
 | KFold | Ridge | RobustScaler | 1289.42 ± 189.29 | 4564.73 ± 4816.71 | -6.5854 ± 13.8049 |
 | KFold | Ridge | PowerTransformer | 1143.43 ± 49.56 | 1984.07 ± 134.47 | 0.4020 ± 0.0356 |
@@ -69,15 +69,15 @@ Il target è mancante in 3,044 righe e osservato in 3,425. I valori mancanti non
 | GroupKFold | HistGradientBoostingRegressor | Arcsinh + StandardScaler | 1211.30 ± 244.13 | 2084.97 ± 497.66 | 0.2595 ± 0.0788 |
 | GroupKFold | HistGradientBoostingRegressor | StandardScaler | 1237.30 ± 274.00 | 2116.03 ± 528.73 | 0.2440 ± 0.0585 |
 
-## Ablation delle feature
+## Feature ablation
 
-Le viste sono: tutte le feature (67), tutte senza le sei differenze tra finestre storiche (61), feature base senza ratio (48) e soli ratio (19). Ogni vista usa gli stessi indici dei fold del regime corrispondente; scaler e modello sono mantenuti fissi tra le viste.
+The feature views are: all features (67), all features except the six historical-window differences (61), base features without ratios (48), and ratios only (19). Each view uses the same fold indices for its validation protocol; the scaler and model are fixed across views.
 
-Scelte fisse per modello, sulla base del confronto scaler precedente: LogisticRegression/PowerTransformer, HistGradientBoostingClassifier/StandardScaler, Ridge/QuantileTransformer e HistGradientBoostingRegressor/StandardScaler. Non viene selezionato uno scaler diverso per ciascuna vista.
+Fixed model choices, based on the preceding scaler comparison: LogisticRegression/PowerTransformer, HistGradientBoostingClassifier/StandardScaler, Ridge/QuantileTransformer, and HistGradientBoostingRegressor/StandardScaler. A different scaler is not selected for each feature view.
 
-### Classificazione
+### Classification
 
-| Vista feature | N. feature | CV | Modello | Scaler fissato | ROC AUC | Average Precision |
+| Feature view | No. of features | CV | Model | Fixed scaler | ROC AUC | Average Precision |
 |---|---:|---|---|---|---:|---:|
 | Full | 67 | KFold | LogisticRegression | PowerTransformer | 0.7862 ± 0.0059 | 0.8371 ± 0.0054 |
 | Full | 67 | KFold | HistGradientBoostingClassifier | StandardScaler | 0.7972 ± 0.0091 | 0.8465 ± 0.0080 |
@@ -96,11 +96,11 @@ Scelte fisse per modello, sulla base del confronto scaler precedente: LogisticRe
 | Ratios only | 19 | GroupKFold | LogisticRegression | PowerTransformer | 0.7663 ± 0.0210 | 0.8087 ± 0.0407 |
 | Ratios only | 19 | GroupKFold | HistGradientBoostingClassifier | StandardScaler | 0.7615 ± 0.0209 | 0.8042 ± 0.0405 |
 
-### Regressione
+### Regression
 
-La regressione usa le 3,425 righe con target osservato e valuta gli errori in euro dopo `expm1`.
+Regression uses the 3,425 rows with observed targets and evaluates errors in euros after `expm1`.
 
-| Vista feature | N. feature | CV | Modello | Scaler fissato | MAE (€) | RMSE (€) | R² |
+| Feature view | No. of features | CV | Model | Fixed scaler | MAE (€) | RMSE (€) | R² |
 |---|---:|---|---|---|---:|---:|---:|
 | Full | 67 | KFold | Ridge | QuantileTransformer | 1145.92 ± 50.85 | 1984.99 ± 139.22 | 0.4017 ± 0.0339 |
 | Full | 67 | KFold | HistGradientBoostingRegressor | StandardScaler | 995.38 ± 51.36 | 1772.30 ± 141.03 | 0.5232 ± 0.0346 |
@@ -119,11 +119,11 @@ La regressione usa le 3,425 righe con target osservato e valuta gli errori in eu
 | Ratios only | 19 | GroupKFold | Ridge | QuantileTransformer | 1287.32 ± 274.84 | 2277.36 ± 581.26 | 0.1271 ± 0.0715 |
 | Ratios only | 19 | GroupKFold | HistGradientBoostingRegressor | StandardScaler | 1340.77 ± 378.38 | 2323.05 ± 678.63 | 0.1041 ± 0.0964 |
 
-### Composizione dei fold di regressione
+### Regression fold composition
 
-La quota maggiore indica la percentuale della spesa osservata nel fold attribuibile al cliente con spesa totale più alta.
+The largest-customer share is the percentage of observed spending in the fold attributable to the customer with the highest total spend.
 
-| CV | Fold | Righe | Clienti | Somma spesa (€) | Media spesa (€) | Quota cliente maggiore |
+| CV | Fold | Rows | Customers | Total spend (€) | Mean spend (€) | Largest-customer share |
 |---|---:|---:|---:|---:|---:|---:|
 | KFold | 1 | 685 | 189 | 1227282.33 | 1791.65 | 18.43% |
 | KFold | 2 | 685 | 177 | 1325661.38 | 1935.27 | 17.29% |
@@ -136,13 +136,13 @@ La quota maggiore indica la percentuale della spesa osservata nel fold attribuib
 | GroupKFold | 4 | 685 | 62 | 872124.29 | 1273.17 | 17.59% |
 | GroupKFold | 5 | 685 | 63 | 1328909.96 | 1940.01 | 31.43% |
 
-## Compatibilità del test
+## Test compatibility
 
-Categorie presenti nel test ma non nel train: `payment_type`: 3, `commercial_zone`: 2, `transport_method`: 2, `warehouse`: 1, `postal_area`: 7, `municipality`: 4. `handle_unknown="ignore"` consente la trasformazione senza apprendere categorie dal test.
+Categories present in the test set but not in training: `payment_type`: 3, `commercial_zone`: 2, `transport_method`: 2, `warehouse`: 1, `postal_area`: 7, `municipality`: 4. `handle_unknown="ignore"` allows transformation without learning categories from the test set.
 
-## Scaler confrontati
+## Scalers compared
 
-Tutti sono applicati alle sole feature numeriche dopo `SimpleImputer(strategy="median")`, all'interno del `ColumnTransformer`:
+All scalers are applied only to numeric features, after `SimpleImputer(strategy="median")`, inside the `ColumnTransformer`:
 
 - `RobustScaler(quantile_range=(25.0, 75.0))`
 - `PowerTransformer(method="yeo-johnson", standardize=True)`
@@ -150,6 +150,6 @@ Tutti sono applicati alle sole feature numeriche dopo `SimpleImputer(strategy="m
 - `FunctionTransformer(np.arcsinh)` seguito da `StandardScaler()`
 - `StandardScaler()` (baseline)
 
-## Interpretazione
+## Interpretation
 
-La differenza tra i due regimi misura quanto la validazione ottimistica può dipendere dalla presenza di clienti già visti nei fold di training. `GroupKFold` è il confronto anti-leakage a livello di cliente; `KFold` rappresenta lo split casuale per riga richiesto. Le metriche aggregate sono confrontabili all'interno dello stesso regime tra scaler e modelli.
+The difference between the two protocols indicates how much optimistic validation may depend on customers already appearing in training folds. `GroupKFold` is the customer-level leakage-resistant comparison; `KFold` represents the requested row-wise random split. Aggregate metrics can be compared across scalers and models within the same protocol.

@@ -766,79 +766,79 @@ def _format_report(
     unseen_summary = (
         ", ".join(f"`{column}`: {count}" for column, count in unknown_categories.items())
         if unknown_categories
-        else "Nessuna categoria non vista."
+        else "No unseen categories."
     )
     observed_regression_targets = int(regression_mask.sum())
     regression_target_missing = len(train) - observed_regression_targets
 
     return f"""# CV and scaler comparison results
 
-Generato il: {report_date}
+Generated on: {report_date}
 
-## Dataset e protocollo
+## Dataset and protocol
 
-- Train: {len(train):,} righe; test: {len(test):,} righe.
-- Predittori: {len(feature_columns)}; righe valide classificazione: {len(train):,}; righe valide regressione: {observed_regression_targets:,}; clienti: {groups.nunique():,}.
-- Regimi confrontati: `KFold(n_splits={folds}, shuffle=True, random_state={seed})` e `GroupKFold(n_splits={folds})`.
-- `KFold` mescola le righe e può collocare transazioni dello stesso cliente in training e validation. Con `GroupKFold`, ogni cliente rimane in un solo fold; la separazione è verificata per ogni fold.
-- Per la regressione si usano solo righe con `{regression_target}` osservato. Il target viene trasformato con `log1p` per il fit e le predizioni sono riportate in euro con `expm1` e clipping a zero.
-- Seed dei modelli e di `QuantileTransformer`: {seed}. Deviazioni standard riportate come popolazione (`ddof=0`).
-- Imputazione numerica (`median`), scaler numerico e imputazione/codifica categorica (`most_frequent`, `OneHotEncoder(handle_unknown="ignore", min_frequency={min_frequency})`) sono dentro la pipeline e rifittati nel training fold.
-- Tutti i cinque scaler sono confrontati con entrambi i modelli di ogni task, inclusi i modelli HistGradientBoosting, come richiesto.
-- Da `X` sono esclusi ID, `customer_id`, data, `random_noise` e i due target.
-- La verifica sul test è stata eseguita per tutte le {len(compatibility_models)} combinazioni modello-scaler; tutte le predizioni sono finite.
+- Train: {len(train):,} rows; test: {len(test):,} rows.
+- Predictors: {len(feature_columns)}; valid classification rows: {len(train):,}; valid regression rows: {observed_regression_targets:,}; customers: {groups.nunique():,}.
+- Validation protocols compared: `KFold(n_splits={folds}, shuffle=True, random_state={seed})` and `GroupKFold(n_splits={folds})`.
+- `KFold` shuffles rows and may place transactions from the same customer in both training and validation. With `GroupKFold`, each customer remains in a single fold; separation is verified for every fold.
+- Regression uses only rows with observed `{regression_target}` targets. The target is transformed with `log1p` for fitting, and predictions are converted back to euros with `expm1` and clipped at zero.
+- Model and `QuantileTransformer` seed: {seed}. Standard deviations are reported as population standard deviations (`ddof=0`).
+- Numeric imputation (`median`), numeric scaling, and categorical imputation/encoding (`most_frequent`, `OneHotEncoder(handle_unknown="ignore", min_frequency={min_frequency})`) are inside the pipeline and refitted on each training fold.
+- All five scalers are compared with both models for each task, including the HistGradientBoosting models, as required.
+- `ID`, `customer_id`, date, `random_noise`, and both targets are excluded from `X`.
+- Test compatibility was checked for all {len(compatibility_models)} model-scaler combinations; all predictions were finite.
 
-## Classificazione: `repeat_purchase_90d`
+## Classification: `repeat_purchase_90d`
 
-Media ± deviazione standard sui {folds} fold. Metrica: ROC AUC e Average Precision.
+Mean ± standard deviation over the {folds} folds. Metrics: ROC AUC and Average Precision.
 
-| CV | Modello | Scaler numerico | ROC AUC | Average Precision |
+| CV | Model | Numeric scaler | ROC AUC | Average Precision |
 |---|---|---|---:|---:|
 {classification_rows}
 
-## Regressione: `{regression_target}`
+## Regression: `{regression_target}`
 
-Il target è mancante in {regression_target_missing:,} righe e osservato in {observed_regression_targets:,}. I valori mancanti non vengono convertiti in zero. I risultati riportano media ± deviazione standard sui {folds} fold, dopo `expm1`.
+The target is missing for {regression_target_missing:,} rows and observed for {observed_regression_targets:,}. Missing values are not converted to zero. Results report the mean ± standard deviation over the {folds} folds, after `expm1`.
 
-| CV | Modello | Scaler numerico | MAE (€) | RMSE (€) | R² |
+| CV | Model | Numeric scaler | MAE (€) | RMSE (€) | R² |
 |---|---|---|---:|---:|---:|
 {regression_rows}
 
-## Ablation delle feature
+## Feature ablation
 
-Le viste sono: tutte le feature ({feature_view_counts['Full']}), tutte senza le sei differenze tra finestre storiche ({feature_view_counts['Full (no window deltas)']}), feature base senza ratio ({feature_view_counts['Base (no ratios)']}) e soli ratio ({feature_view_counts['Ratios only']}). Ogni vista usa gli stessi indici dei fold del regime corrispondente; scaler e modello sono mantenuti fissi tra le viste.
+The feature views are: all features ({feature_view_counts['Full']}), all features except the six historical-window differences ({feature_view_counts['Full (no window deltas)']}), base features without ratios ({feature_view_counts['Base (no ratios)']}), and ratios only ({feature_view_counts['Ratios only']}). Each view uses the same fold indices for its validation protocol; the scaler and model are fixed across views.
 
-Scelte fisse per modello, sulla base del confronto scaler precedente: LogisticRegression/PowerTransformer, HistGradientBoostingClassifier/StandardScaler, Ridge/QuantileTransformer e HistGradientBoostingRegressor/StandardScaler. Non viene selezionato uno scaler diverso per ciascuna vista.
+Fixed model choices, based on the preceding scaler comparison: LogisticRegression/PowerTransformer, HistGradientBoostingClassifier/StandardScaler, Ridge/QuantileTransformer, and HistGradientBoostingRegressor/StandardScaler. A different scaler is not selected for each feature view.
 
-### Classificazione
+### Classification
 
-| Vista feature | N. feature | CV | Modello | Scaler fissato | ROC AUC | Average Precision |
+| Feature view | No. of features | CV | Model | Fixed scaler | ROC AUC | Average Precision |
 |---|---:|---|---|---|---:|---:|
 {classification_ablation_rows}
 
-### Regressione
+### Regression
 
-La regressione usa le {observed_regression_targets:,} righe con target osservato e valuta gli errori in euro dopo `expm1`.
+Regression uses the {observed_regression_targets:,} rows with observed targets and evaluates errors in euros after `expm1`.
 
-| Vista feature | N. feature | CV | Modello | Scaler fissato | MAE (€) | RMSE (€) | R² |
+| Feature view | No. of features | CV | Model | Fixed scaler | MAE (€) | RMSE (€) | R² |
 |---|---:|---|---|---|---:|---:|---:|
 {regression_ablation_rows}
 
-### Composizione dei fold di regressione
+### Regression fold composition
 
-La quota maggiore indica la percentuale della spesa osservata nel fold attribuibile al cliente con spesa totale più alta.
+The largest-customer share is the percentage of observed spending in the fold attributable to the customer with the highest total spend.
 
-| CV | Fold | Righe | Clienti | Somma spesa (€) | Media spesa (€) | Quota cliente maggiore |
+| CV | Fold | Rows | Customers | Total spend (€) | Mean spend (€) | Largest-customer share |
 |---|---:|---:|---:|---:|---:|---:|
 {diagnostic_rows}
 
-## Compatibilità del test
+## Test compatibility
 
-Categorie presenti nel test ma non nel train: {unseen_summary}. `handle_unknown="ignore"` consente la trasformazione senza apprendere categorie dal test.
+Categories present in the test set but not in training: {unseen_summary}. `handle_unknown="ignore"` allows transformation without learning categories from the test set.
 
-## Scaler confrontati
+## Scalers compared
 
-Tutti sono applicati alle sole feature numeriche dopo `SimpleImputer(strategy="median")`, all'interno del `ColumnTransformer`:
+All scalers are applied only to numeric features, after `SimpleImputer(strategy="median")`, inside the `ColumnTransformer`:
 
 - `RobustScaler(quantile_range=(25.0, 75.0))`
 - `PowerTransformer(method="yeo-johnson", standardize=True)`
@@ -846,7 +846,7 @@ Tutti sono applicati alle sole feature numeriche dopo `SimpleImputer(strategy="m
 - `FunctionTransformer(np.arcsinh)` seguito da `StandardScaler()`
 - `StandardScaler()` (baseline)
 
-## Interpretazione
+## Interpretation
 
-La differenza tra i due regimi misura quanto la validazione ottimistica può dipendere dalla presenza di clienti già visti nei fold di training. `GroupKFold` è il confronto anti-leakage a livello di cliente; `KFold` rappresenta lo split casuale per riga richiesto. Le metriche aggregate sono confrontabili all'interno dello stesso regime tra scaler e modelli.
+The difference between the two protocols indicates how much optimistic validation may depend on customers already appearing in training folds. `GroupKFold` is the customer-level leakage-resistant comparison; `KFold` represents the requested row-wise random split. Aggregate metrics can be compared across scalers and models within the same protocol.
 """

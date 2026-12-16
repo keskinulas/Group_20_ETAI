@@ -104,25 +104,25 @@ class GroupedEvaluationTests(unittest.TestCase):
             self.assertIn("Average Precision", report)
             self.assertIn("RMSE", report)
             self.assertIn("`payment_type`: 1", report)
-            self.assertIn("Composizione dei fold di regressione", report)
+            self.assertIn("Regression fold composition", report)
             self.assertIn("RobustScaler", report)
             self.assertIn("PowerTransformer", report)
             self.assertIn("QuantileTransformer", report)
             self.assertIn("Arcsinh + StandardScaler", report)
             self.assertIn("StandardScaler", report)
-            self.assertIn("20 combinazioni modello-scaler", report)
-            self.assertIn("tutte le feature (21)", report)
-            self.assertIn("feature base senza ratio (2)", report)
-            self.assertIn("soli ratio (19)", report)
+            self.assertIn("20 model-scaler combinations", report)
+            self.assertIn("all features (21)", report)
+            self.assertIn("base features without ratios (2)", report)
+            self.assertIn("ratios only (19)", report)
             self.assertIn("30", report)
             ablation_classification = report.split(
-                "### Classificazione\n",
+                "### Classification\n",
                 1,
-            )[1].split("### Regressione\n", 1)[0]
+            )[1].split("### Regression\n", 1)[0]
             ablation_regression = report.split(
-                "### Regressione\n",
+                "### Regression\n",
                 1,
-            )[1].split("### Composizione dei fold", 1)[0]
+            )[1].split("### Regression fold composition", 1)[0]
             for section in (ablation_classification, ablation_regression):
                 result_rows = [
                     row
@@ -132,12 +132,12 @@ class GroupedEvaluationTests(unittest.TestCase):
                     or row.startswith("| Ratios only |")
                 ]
                 self.assertEqual(len(result_rows), 12)
-            classification_rows = report.split("## Classificazione:", 1)[1].split(
-                "## Regressione:",
+            classification_rows = report.split("## Classification:", 1)[1].split(
+                "## Regression:",
                 1,
             )[0]
-            regression_rows = report.split("## Regressione:", 1)[1].split(
-                "### Composizione dei fold",
+            regression_rows = report.split("## Regression:", 1)[1].split(
+                "### Regression fold composition",
                 1,
             )[0]
             self.assertEqual(

@@ -1,5 +1,10 @@
 {
   "train": {
+    "Custo": {
+      "invalid_rows": 486,
+      "action": "set_missing",
+      "reason": "Zero or negative order cost is set to missing to avoid artificial 100% margins."
+    },
     "days_since_previous_purchase": {
       "invalid_rows": 16,
       "action": "set_missing",
@@ -52,6 +57,11 @@
     }
   },
   "test": {
+    "Custo": {
+      "invalid_rows": 28,
+      "action": "set_missing",
+      "reason": "Zero or negative order cost is set to missing to avoid artificial 100% margins."
+    },
     "days_since_previous_purchase": {
       "invalid_rows": 2,
       "action": "set_missing",

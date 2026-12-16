@@ -80,6 +80,11 @@ cleaning:
   drop_exact_train_duplicates: true
   diagnostics:
     numeric_ranges:
+      Custo:
+        min: 0.01
+        action: set_missing
+        reason: "Zero or negative order cost is set to missing to avoid artificial 100% margins."
+
       days_since_previous_purchase:
         min: 0
         action: set_missing

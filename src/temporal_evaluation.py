@@ -198,24 +198,24 @@ def _target_comparisons(regression_results: list[dict]) -> str:
         direct_r2, direct_r2_std = _numeric_summary(direct["folds"], "r2")
 
         if direct_rmse < log_rmse and direct_r2 > log_r2:
-            performance = "migliora sia RMSE medio sia R² medio"
+            performance = "improves both mean RMSE and mean R²"
         elif direct_rmse > log_rmse and direct_r2 < log_r2:
-            performance = "peggiora sia RMSE medio sia R² medio"
+            performance = "worsens both mean RMSE and mean R²"
         elif np.isclose(direct_rmse, log_rmse) and np.isclose(direct_r2, log_r2):
-            performance = "risultati medi invariati"
+            performance = "mean results are unchanged"
         else:
-            performance = "trade-off tra RMSE medio e R² medio"
+            performance = "trade-off between mean RMSE and mean R²"
 
         rmse_stability = direct_rmse_std < log_rmse_std
         r2_stability = direct_r2_std < log_r2_std
         if rmse_stability and r2_stability:
-            stability = "deviazione standard minore per RMSE e R²"
+            stability = "lower standard deviation for both RMSE and R²"
         elif rmse_stability:
-            stability = "deviazione standard minore solo per RMSE"
+            stability = "lower standard deviation for RMSE only"
         elif r2_stability:
-            stability = "deviazione standard minore solo per R²"
+            stability = "lower standard deviation for R² only"
         else:
-            stability = "nessuna deviazione standard minore su entrambe le metriche"
+            stability = "no lower standard deviation for both metrics"
         rows.append(
             f"| {model_name} | {performance}; {stability} "
             f"(Δ RMSE={direct_rmse - log_rmse:+.2f} €, "
@@ -274,68 +274,68 @@ def _format_temporal_report(
     )
     comparison_rows = _target_comparisons(regression_results)
     optional_models = (
-        "RandomForestRegressor incluso; LightGBM disponibile."
+        "RandomForestRegressor included; LightGBM available."
         if lightgbm_available
-        else "RandomForestRegressor incluso; LightGBM non installato nell'ambiente."
+        else "RandomForestRegressor included; LightGBM is not installed in the environment."
     )
 
-    return f"""# Validazione temporale ETAI 2026/27
+    return f"""# ETAI 2026/27 temporal validation
 
-## Protocollo
+## Protocol
 
-- Righe: {len(frame):,}; date: {frame[date_column].min().date()} – {frame[date_column].max().date()}.
-- Dataset ordinato per `{date_column}` crescente e `{id_column}` crescente a parità di data.
-- Validazione: ultimo {validation_fraction:.0%} delle righe, diviso in {len(folds)} blocchi cronologici; ogni training fold usa solo righe precedenti al proprio blocco e con data ≤ inizio validation − {gap_days} giorni.
-- Le pipeline vengono create e rifittate per ogni fold. Imputazione mediana numerica, imputazione categorica `most_frequent`, `OneHotEncoder(handle_unknown="ignore", min_frequency={min_frequency})` e scaler sono nel `ColumnTransformer` della pipeline.
-- Classificazione: `LogisticRegression` + `PowerTransformer`; `HistGradientBoostingClassifier` + `StandardScaler`. Soglia esplicita: {threshold:.2f}.
-- Regressione: `Ridge` + `QuantileTransformer`, `HistGradientBoostingRegressor` e `RandomForestRegressor` + `StandardScaler`; squared error per entrambi i modelli ad albero. {optional_models}
-- Per ogni fold di regressione si selezionano solo righe con `{regression_target}` osservato in train e validation. I NaN non sono convertiti in zero. La trasformazione `log1p` è limitata al target di training; la valutazione avviene in euro dopo `expm1` e clipping a zero.
-- Deviazioni standard riportate come popolazione (`ddof=0`).
+- Rows: {len(frame):,}; dates: {frame[date_column].min().date()} – {frame[date_column].max().date()}.
+- Data sorted by ascending `{date_column}`, then ascending `{id_column}` for matching dates.
+- Validation: the final {validation_fraction:.0%} of rows, divided into {len(folds)} chronological blocks. Each training fold uses only rows before its validation block and with a date no later than {gap_days} days before validation starts.
+- Pipelines are created and refitted for every fold. Median numeric imputation, `most_frequent` categorical imputation, `OneHotEncoder(handle_unknown="ignore", min_frequency={min_frequency})`, and scaling are all part of the pipeline's `ColumnTransformer`.
+- Classification: `LogisticRegression` + `PowerTransformer`; `HistGradientBoostingClassifier` + `StandardScaler`. Explicit threshold: {threshold:.2f}.
+- Regression: `Ridge` + `QuantileTransformer`, `HistGradientBoostingRegressor`, and `RandomForestRegressor` + `StandardScaler`; squared-error loss is used for both tree models. {optional_models}
+- For each regression fold, only rows with observed `{regression_target}` targets are selected in both training and validation. Missing values are not converted to zero. The `log1p` transformation is applied only to the training target; evaluation is in euros after `expm1` and clipping predictions at zero.
+- Standard deviations are reported as population standard deviations (`ddof=0`).
 
-## Classificazione: `{classification_target}`
+## Classification: `{classification_target}`
 
-Risultati fold per fold.
+Results by fold.
 
-| Fold | Modello | Righe train | Righe validation | ROC AUC | Average Precision | Precision | Recall | F1 |
+| Fold | Model | Training rows | Validation rows | ROC AUC | Average Precision | Precision | Recall | F1 |
 |---:|---|---:|---:|---:|---:|---:|---:|---:|
 {classification_fold_rows}
 
-Media ± deviazione standard sui {len(folds)} fold.
+Mean ± standard deviation over the {len(folds)} folds.
 
-| Modello | ROC AUC | Average Precision | Precision | Recall | F1 |
+| Model | ROC AUC | Average Precision | Precision | Recall | F1 |
 |---|---:|---:|---:|---:|---:|
 {classification_summary_rows}
 
-## Regressione: `{regression_target}`
+## Regression: `{regression_target}`
 
-Risultati fold per fold. `Righe train` e `Righe validation` contano solo target osservati.
+Results by fold. `Training rows` and `Validation rows` count only rows with observed targets.
 
-| Fold | Modello | Trasformazione target | Righe train | Righe validation | MAE (€) | RMSE (€) | R² |
+| Fold | Model | Target transformation | Training rows | Validation rows | MAE (€) | RMSE (€) | R² |
 |---:|---|---|---:|---:|---:|---:|---:|
 {regression_fold_rows}
 
-Media ± deviazione standard sui {len(folds)} fold.
+Mean ± standard deviation over the {len(folds)} folds.
 
-| Modello | Trasformazione target | MAE (€) | RMSE (€) | R² |
+| Model | Target transformation | MAE (€) | RMSE (€) | R² |
 |---|---|---:|---:|---:|
 {regression_summary_rows}
 
-### Confronto target diretto vs `log1p` + `expm1`
+### Direct target versus `log1p` + `expm1`
 
-Il confronto usa gli stessi fold, predittori e modelli. Una deviazione standard più bassa tra i fold è usata come indicatore di maggiore stabilità.
+The comparison uses the same folds, predictors, and models. A lower standard deviation across folds is used as an indicator of greater stability.
 
-| Modello | Esito target diretto in euro |
+| Model | Outcome with direct euro target |
 |---|---|
 {comparison_rows}
 
-La tabella determina se il target diretto migliora (o peggiora) le medie di RMSE e R² e se riduce la variabilità tra fold. Questo esperimento non include un baseline senza gap o con split casuale, quindi non attribuisce al gap un miglioramento quantitativo rispetto a tali protocolli.
+This table determines whether the direct target improves (or worsens) the mean RMSE and R² and reduces fold-to-fold variability. This experiment does not include a no-gap baseline or a shuffled split, so it does not quantify the gap's improvement relative to those protocols.
 
-## Controlli anti-leakage
+## Leakage checks
 
-- Le feature escludono ID, cliente, data grezza, rumore casuale e target.
-- Per ogni fold il cutoff del training è calcolato solo dalla data iniziale della validation; nessuna osservazione più recente del cutoff entra nel training.
-- Imputatori, encoder e scaler apprendono i parametri esclusivamente chiamando `fit` sul training fold.
-- Per la regressione la maschera dei target osservati è applicata separatamente a training e validation dopo lo split temporale.
+- Features exclude ID, customer ID, the raw date, random noise, and the targets.
+- For each fold, the training cutoff is calculated only from the validation start date; no observation later than the cutoff is included in training.
+- Imputers, encoders, and scalers learn their parameters only when `fit` is called on the training fold.
+- For regression, the observed-target mask is applied separately to the training and validation sets after the temporal split.
 """
 
 

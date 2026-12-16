@@ -10,14 +10,15 @@ from sklearn.ensemble import (
 from sklearn.impute import SimpleImputer
 from sklearn.linear_model import LogisticRegression
 from sklearn.pipeline import Pipeline
-from sklearn.preprocessing import StandardScaler
+from sklearn.preprocessing import PowerTransformer
 
+from .customer_history import CustomerHistoryEncoder
 from .evaluation import _make_pipeline
 from .features import engineer_features, EXCLUDED_FEATURE_COLUMNS
 
 
 def core_ratio_features(purchases):
-    """The ten row-wise ratios investigated in baseline_models.ipynb."""
+    """The row-wise ratios and pace indicators investigated in baseline_models.ipynb."""
     prior_count = purchases["prior_purchase_count"]
     prior_spend = purchases["prior_total_spend"]
     net_total = purchases["Total Liquido"]
@@ -25,24 +26,25 @@ def core_ratio_features(purchases):
     std_gap = purchases["prior_std_gap_days"]
     groups = {
         "Frequency trend": {
-            "purchase_count_90d_to_365d": purchases["purchase_count_90d"] / (purchases["purchase_count_365d"] + 1),
-            "purchase_count_365d_to_prior": purchases["purchase_count_365d"] / (prior_count + 1),
+            "purchase_count_90d_to_365d": purchases["purchase_count_90d"] / purchases["purchase_count_365d"].clip(lower=1),
+            "purchase_count_365d_to_prior": purchases["purchase_count_365d"] / prior_count.clip(lower=1),
         },
         "Spending trend": {
-            "spend_90d_to_180d": purchases["spend_90d"] / (purchases["spend_180d"] + 1),
-            "spend_180d_to_prior": purchases["spend_180d"] / (prior_spend + 1),
+            "spend_90d_to_180d": purchases["spend_90d"] / purchases["spend_180d"].clip(lower=1),
+            "spend_180d_to_prior": purchases["spend_180d"] / prior_spend.clip(lower=1),
         },
         "Order value and basket": {
             "prior_spend_per_purchase": prior_spend / prior_count.clip(lower=1),
             "current_total_per_detail": purchases["Total a Pagar"] / purchases["N_ Detalhes"].clip(lower=1),
         },
         "Discounts and tax or fees": {
-            "net_to_gross_total": net_total / (purchases["Total Bruto"] + 1),
-            "payable_to_net_total": purchases["Total a Pagar"] / (net_total + 1),
+            "net_to_gross_total": net_total / purchases["Total Bruto"].clip(lower=1),
+            "payable_to_net_total": purchases["Total a Pagar"] / net_total.clip(lower=1),
         },
         "Pace and regularity": {
-            "relative_gap_variability": std_gap.where(std_gap.ge(0)) / (mean_gap.where(mean_gap.ge(0)) + 1),
-            "prior_spend_per_tenure_day": prior_spend / (purchases["customer_tenure_days"] + 1),
+            "relative_gap_variability": std_gap.where(std_gap.ge(0)) / mean_gap.where(mean_gap.ge(0)).clip(lower=1),
+            "prior_spend_per_tenure_day": prior_spend / purchases["customer_tenure_days"].clip(lower=1),
+            "has_gap_history": mean_gap.notna().astype("int8"),
         },
     }
     return {name: pd.DataFrame(values, index=purchases.index) for name, values in groups.items()}
@@ -87,7 +89,7 @@ def make_models(task, config):
         if name != "Histogram Gradient Boosting":
             steps.append(("imputer", SimpleImputer(strategy="median", add_indicator=True)))
         if name == "Logistic Regression":
-            steps.append(("scaler", StandardScaler()))
+            steps.append(("scaler", PowerTransformer(method="yeo-johnson")))
         models[name] = Pipeline([*steps, ("model", estimator)])
     return models
 
@@ -95,18 +97,65 @@ def make_models(task, config):
 def build_selected_model(purchases, task, config):
     """Return the configured feature matrix and unfitted selected pipeline."""
     choice = config["modeling"]["selected"][task]
+    customer_col = config.get("data", {}).get("customer_id_column", "customer_id")
+    drop_cols = [column for column in EXCLUDED_FEATURE_COLUMNS if column != customer_col]
+
     if choice["features"] == "All engineered":
         if task != "Classification" or choice["model"] != "Logistic Regression":
             raise ValueError("The engineered selection is configured for Logistic Regression.")
-        inputs = engineer_features(purchases).drop(columns=EXCLUDED_FEATURE_COLUMNS, errors="ignore")
-        numeric = inputs.select_dtypes(include="number").columns.tolist()
-        categorical = [column for column in inputs if column not in numeric]
-        model = _make_pipeline(
-            numeric, categorical, choice["one_hot_min_frequency"],
+        inputs = engineer_features(purchases).drop(columns=drop_cols, errors="ignore")
+        hist_col = "customer_hist_repeat_rate"
+
+        post_hist_cols = [col for col in inputs.columns if col != customer_col] + [hist_col]
+        numeric = [
+            col for col in post_hist_cols
+            if col == hist_col or (col in inputs.columns and pd.api.types.is_numeric_dtype(inputs[col]))
+        ]
+        categorical = [col for col in post_hist_cols if col not in numeric]
+
+        inner_model = _make_pipeline(
+            numeric,
+            categorical,
+            choice["one_hot_min_frequency"],
             LogisticRegression(random_state=config["seed"]),
-            numeric_scaler=choice["scaler"], seed=config["seed"],
+            numeric_scaler=choice["scaler"],
+            seed=config["seed"],
         )
+        model = Pipeline([
+            (
+                "customer_history",
+                CustomerHistoryEncoder(
+                    customer_col=customer_col,
+                    smoothing=5.0,
+                    output_col=hist_col,
+                    drop_customer_col=True,
+                ),
+            ),
+            ("estimator", inner_model),
+        ])
     else:
-        inputs = make_feature_sets(purchases, config)[choice["features"]]
-        model = make_models(task, config)[choice["model"]]
-    return inputs, model.set_params(**choice["parameters"])
+        raw_view = make_feature_sets(purchases, config)[choice["features"]].copy()
+        if customer_col in purchases.columns and customer_col not in raw_view.columns:
+            raw_view[customer_col] = purchases[customer_col]
+        inputs = raw_view
+        hist_col = "customer_hist_target_rate"
+        base_model = make_models(task, config)[choice["model"]]
+        model = Pipeline([
+            (
+                "customer_history",
+                CustomerHistoryEncoder(
+                    customer_col=customer_col,
+                    smoothing=5.0,
+                    output_col=hist_col,
+                    drop_customer_col=True,
+                ),
+            ),
+            ("estimator", base_model),
+        ])
+
+    params = dict(choice.get("parameters", {}))
+    estimator_params = {
+        (key if key.startswith("estimator__") else f"estimator__{key}"): value
+        for key, value in params.items()
+    }
+    return inputs, model.set_params(**estimator_params)

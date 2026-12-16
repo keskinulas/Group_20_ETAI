@@ -1,5 +1,6 @@
 from pathlib import Path
 
+import numpy as np
 import pandas as pd
 import yaml
 
@@ -49,8 +50,24 @@ WINDOW_DELTA_FEATURE_COLUMNS = (
 
 
 def _ratio(numerator: pd.Series, denominator: pd.Series) -> pd.Series:
-    """Compute a row-wise ratio while preserving structural missing values."""
-    return numerator / (denominator + 1)
+    """Calculate the true ratio, avoiding division by zero."""
+    return numerator / denominator.clip(lower=1)
+
+
+def _cyclical_pair(
+    values: pd.Series,
+    period: float,
+    index: pd.Index,
+) -> tuple[pd.Series, pd.Series]:
+    """Encode periodic values as sin/cos while preserving missing values."""
+    numeric = pd.to_numeric(values, errors="coerce").astype("Float64")
+    angles = 2.0 * np.pi * numeric / period
+    sin_vals = pd.Series(np.sin(angles.to_numpy(dtype=float)), index=index)
+    cos_vals = pd.Series(np.cos(angles.to_numpy(dtype=float)), index=index)
+    missing = numeric.isna().to_numpy()
+    sin_vals = sin_vals.mask(missing, np.nan)
+    cos_vals = cos_vals.mask(missing, np.nan)
+    return sin_vals, cos_vals
 
 
 def engineer_features(frame: pd.DataFrame) -> pd.DataFrame:
@@ -88,6 +105,7 @@ def engineer_features(frame: pd.DataFrame) -> pd.DataFrame:
     total_desc_global = series("Total Desc_ Global")
     total_desc_linha = series("Total Desc_ Linha")
     custo = series("Custo")
+    valid_custo = custo.where(custo > 0)
     n_detalhes = series("N_ Detalhes")
     invoice_count_current_purchase = series("invoice_count_current_purchase")
 
@@ -118,6 +136,7 @@ def engineer_features(frame: pd.DataFrame) -> pd.DataFrame:
         purchase_count_365d - purchase_count_180d
     )
 
+    featured["has_gap_history"] = prior_mean_gap_days.notna().astype("int8")
     featured["relative_recency_ratio"] = _ratio(
         days_since_previous_purchase, prior_mean_gap_days
     )
@@ -152,7 +171,7 @@ def engineer_features(frame: pd.DataFrame) -> pd.DataFrame:
         total_imp + total_portes, total_liquido
     )
     featured["order_margin"] = _ratio(
-        total_liquido - custo, total_liquido
+        total_liquido - valid_custo, total_liquido
     )
     featured["avg_value_per_line"] = _ratio(total_liquido, n_detalhes)
     featured["line_items_per_invoice"] = _ratio(
@@ -161,13 +180,21 @@ def engineer_features(frame: pd.DataFrame) -> pd.DataFrame:
 
     if "purchase_date" in featured.columns:
         purchase_date = pd.to_datetime(featured["purchase_date"], errors="coerce")
-        featured["purchase_month"] = purchase_date.dt.month
-        featured["purchase_quarter"] = purchase_date.dt.quarter
-        featured["purchase_dayofweek"] = purchase_date.dt.day_of_week
+        month_sin, month_cos = _cyclical_pair(
+            purchase_date.dt.month, 12.0, featured.index
+        )
+        dow_sin, dow_cos = _cyclical_pair(
+            purchase_date.dt.day_of_week, 7.0, featured.index
+        )
+        featured["month_sin"] = month_sin
+        featured["month_cos"] = month_cos
+        featured["dow_sin"] = dow_sin
+        featured["dow_cos"] = dow_cos
     else:
-        featured["purchase_month"] = pd.NA
-        featured["purchase_quarter"] = pd.NA
-        featured["purchase_dayofweek"] = pd.NA
+        featured["month_sin"] = np.nan
+        featured["month_cos"] = np.nan
+        featured["dow_sin"] = np.nan
+        featured["dow_cos"] = np.nan
 
     return featured
 
