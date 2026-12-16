@@ -170,6 +170,7 @@ outputs:
   regression_model: models/regression.joblib
   kaggle_csv: outputs/kaggle_submission.csv
   spending_csv: outputs/spending_predictions.csv
+  expected_spending_csv: outputs/expected_spending.csv
   metrics_json: outputs/metrics.json
   explanations_dir: outputs/explanations
 
@@ -199,6 +200,7 @@ modeling:
   selected:
     Classification:
       model: Logistic Regression
+      geography: true
       features: All engineered
       scaler: PowerTransformer
       one_hot_min_frequency: 5
@@ -207,7 +209,7 @@ modeling:
     Regression:
       model: Extra Trees
       features: Pace and regularity
-      parameters: {model__max_features: 1.0, model__min_samples_leaf: 5}
+      parameters: {model__max_features: 0.75, model__min_samples_leaf: 5}
   tuning:
     Random Forest: {model__min_samples_leaf: [2, 5], model__max_features: [0.75, 1.0]}
     Extra Trees: {model__min_samples_leaf: [2, 5], model__max_features: [0.75, 1.0]}
@@ -227,3 +229,9 @@ temporal_evaluation:
   validation_fraction: 0.5
   classification_threshold: 0.5
   report_path: reports/temporal_cv_results.md
+
+nested_evaluation:
+  outer_folds: 4
+  inner_folds: 3
+  final_fraction: 0.20
+  report_path: reports/nested_temporal.json

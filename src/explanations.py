@@ -1,0 +1,103 @@
+"""Diagnostics for the retained logistic and Extra Trees pipelines."""
+import numpy as np
+from sklearn.metrics import get_scorer
+
+
+def feature_groups(columns):
+    groups = {}
+    for col in columns:
+        if col.startswith(("spend_30", "spend_90", "spend_180", "spend_365",
+                           "purchase_count_3", "purchase_count_9", "purchase_count_180",
+                           "avg_ticket_")):
+            group = "spending_and_frequency_windows"
+        elif col in ("commercial_region_mean", "municipality_mean", "relative_spend",
+                      "postal_area", "municipality", "country_or_region", "commercial_region"):
+            group = "geography"
+        elif col in ("purchase_month", "purchase_dayofweek", "purchase_quarter"):
+            group = "calendar"
+        elif col.startswith(("prior_", "historical_", "days_since_", "customer_tenure",
+                             "relative_", "reorder_", "purchase_count_per_", "spend_per_",
+                             "liquido_vs_", "payable_vs_")):
+            group = "customer_history"
+        elif col in ("payment_type", "salesperson", "commercial_zone", "transport_method",
+                     "warehouse", "document_series"):
+            group = "order_context"
+        else:
+            group = "current_order"
+        groups.setdefault(group, []).append(col)
+    return groups
+
+
+def grouped_importance(model, inputs, y, scoring, seed, repeats=5):
+    scorer = get_scorer(scoring)
+    baseline = scorer(model, inputs, y)
+    rng = np.random.default_rng(seed)
+    orders = [rng.permutation(len(inputs)) for _ in range(repeats)]
+    for group, cols in feature_groups(inputs.columns).items():
+        drops = []
+        for order in orders:
+            changed = inputs.copy()
+            for col in cols:
+                changed[col] = inputs[col].iloc[order].to_numpy()
+            drops.append(baseline - scorer(model, changed, y))
+        yield dict(group=group, features="|".join(cols), importance_mean=np.mean(drops),
+                   importance_std=np.std(drops), importance_metric=scoring)
+
+
+def _linear_inputs(pre, estimator, frame):
+    # Keep numeric predictors. Encode each categorical variable as its fitted
+    # logit term, avoiding linearly dependent one-hot columns in the covariance.
+    matrix = pre.transform(frame)
+    coef = estimator.coef_[0]
+    numeric = pre.named_transformers_["num"].get_feature_names_out()
+    names = list(numeric)
+    terms = [matrix[:, :len(names)]]
+    encoder = pre.named_transformers_["cat"].named_steps["encoder"]
+    start = len(names)
+    for i, name in enumerate(pre.named_transformers_["cat"].named_steps["imputer"].get_feature_names_out()):
+        width = sum(s.startswith(f"x{i}_") for s in encoder.get_feature_names_out())
+        end = start + width
+        terms.append(matrix[:, start:end] @ coef[start:end])
+        names.append(name)
+        start = end
+    if start != len(coef):
+        raise ValueError("Unexpected one-hot feature layout")
+    return names, np.column_stack(terms), np.r_[coef[:len(numeric)], np.ones(len(terms)-1)]
+
+
+def local_shap(model, task, background, row, seed):
+    import shap
+
+    estimator = model.named_steps["model"]
+    if task == "Classification":
+        pre = model.named_steps["preprocessor"]
+        names, history, coef = _linear_inputs(pre, estimator, background)
+        _, values, _ = _linear_inputs(pre, estimator, row)
+        state = np.random.get_state()
+        try:
+            np.random.seed(seed)
+            explainer = shap.LinearExplainer(
+                (coef, float(estimator.intercept_[0])), shap.maskers.Impute(history),
+                nsamples=1000,
+            )
+        finally:
+            np.random.set_state(state)
+        output = float(model.decision_function(row)[0])
+        prediction = float(model.predict_proba(row)[0, 1])
+        scale = "log_odds"
+    else:
+        pre = model.named_steps["imputer"]
+        names = pre.get_feature_names_out()
+        values = pre.transform(row)
+        explainer = shap.TreeExplainer(estimator, feature_perturbation="tree_path_dependent")
+        prediction = output = float(model.predict(row)[0])
+        scale = "EUR"
+    base = float(np.asarray(explainer.expected_value).item())
+    effects = np.asarray(explainer.shap_values(values)).reshape(-1)
+    if not np.isclose(base + effects.sum(), output, atol=1e-6, rtol=1e-6):
+        raise ValueError(f"{task} SHAP contributions do not reconstruct model output")
+    rows = [dict(feature=str(name), shap_value=float(effect))
+            for name, effect in zip(names, effects, strict=True)]
+    rows.sort(key=lambda r: abs(r["shap_value"]), reverse=True)
+    return dict(method=type(explainer).__name__, prediction=prediction, scale=scale,
+                base_value=base, explained_output=output, top_features=rows[:20], all_features=rows)

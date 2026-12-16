@@ -15,6 +15,7 @@ from sklearn.preprocessing import PowerTransformer
 from .customer_history import CustomerHistoryEncoder
 from .evaluation import _make_pipeline
 from .features import engineer_features, EXCLUDED_FEATURE_COLUMNS
+from .geography import GeographyFeatures
 
 
 def core_ratio_features(purchases):
@@ -106,11 +107,18 @@ def build_selected_model(purchases, task, config):
         inputs = engineer_features(purchases).drop(columns=drop_cols, errors="ignore")
         hist_col = "customer_hist_repeat_rate"
 
+        if choice.get("geography"):
+            inputs["purchase_date"] = purchases.get("purchase_date", pd.NaT)
+
         post_hist_cols = [col for col in inputs.columns if col != customer_col] + [hist_col]
         numeric = [
             col for col in post_hist_cols
             if col == hist_col or (col in inputs.columns and pd.api.types.is_numeric_dtype(inputs[col]))
         ]
+        if choice.get("geography"):
+            for geo_col in GeographyFeatures.columns:
+                if geo_col not in numeric:
+                    numeric.append(geo_col)
         categorical = [col for col in post_hist_cols if col not in numeric]
 
         inner_model = _make_pipeline(
@@ -121,7 +129,7 @@ def build_selected_model(purchases, task, config):
             numeric_scaler=choice["scaler"],
             seed=config["seed"],
         )
-        model = Pipeline([
+        steps = [
             (
                 "customer_history",
                 CustomerHistoryEncoder(
@@ -132,7 +140,11 @@ def build_selected_model(purchases, task, config):
                 ),
             ),
             ("estimator", inner_model),
-        ])
+        ]
+        if choice.get("geography"):
+            geo = GeographyFeatures(gap=config["modeling"]["gap_days"])
+            steps.insert(0, ("geography", geo))
+        model = Pipeline(steps)
     else:
         raw_view = make_feature_sets(purchases, config)[choice["features"]].copy()
         if customer_col in purchases.columns and customer_col not in raw_view.columns:

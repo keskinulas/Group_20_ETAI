@@ -14,6 +14,7 @@ import sklearn
 import yaml
 
 from .data import PROJECT_ROOT, clean_csv_files
+from .explanations import grouped_importance, local_shap
 from .features import engineer_feature_csvs
 from .modeling import build_selected_model
 from .preprocessing import (
@@ -24,10 +25,6 @@ from .preprocessing import (
 
 
 ARTIFACT_VERSION = 1
-LOCAL_EXPLANATION_METHOD = (
-    "One-feature-at-a-time replacement with the training median or mode; "
-    "the prediction delta is descriptive, not causal or additive."
-)
 BASELINE_SOURCE_COLUMNS = (
     "prior_purchase_count",
     "prior_total_spend",
@@ -285,21 +282,22 @@ def predict_batch(config_path: Path) -> tuple[Path, Path]:
     threshold = float(classifier["threshold"])
     predicted_returners = probabilities >= threshold
 
-    if predicted_returners.any():
-        regressor_inputs = _model_inputs(test, regressor).loc[predicted_returners]
-        spending = _spending_predictions(regressor["pipeline"], regressor_inputs)
-    else:
-        spending = np.empty(0, dtype=float)
+    regressor_inputs = _model_inputs(test, regressor)
+    conditional = _spending_predictions(regressor["pipeline"], regressor_inputs)
     data = config["data"]
     submission, spending_frame = make_batch_outputs(
         test,
         probabilities,
         threshold,
-        spending,
+        conditional[predicted_returners],
         id_column=data["id_column"],
         classification_target=data["classification_target"],
         regression_target=data["regression_target"],
     )
+    expected = test[[data["id_column"]]].copy()
+    expected["repeat_purchase_probability"] = probabilities
+    expected["spend_next_90d_if_returning"] = conditional
+    expected["expected_spend_next_90d"] = probabilities * conditional
     sample_path = PROJECT_ROOT / data["sample_submission_path"]
     sample = pd.read_csv(sample_path, nrows=0)
     if list(sample.columns) != list(submission.columns):
@@ -316,14 +314,19 @@ def predict_batch(config_path: Path) -> tuple[Path, Path]:
     spending_path = _configured_path(
         config, "spending_csv", "outputs/spending_predictions.csv"
     )
+    expected_path = _configured_path(
+        config, "expected_spending_csv", "outputs/expected_spending.csv"
+    )
     for path, frame in (
         (submission_path, submission),
         (spending_path, spending_frame),
+        (expected_path, expected),
     ):
         path.parent.mkdir(parents=True, exist_ok=True)
         frame.to_csv(path, index=False)
     print(f"Kaggle submission ({len(submission)} rows): {submission_path}")
     print(f"Predicted returners ({len(spending_frame)} rows): {spending_path}")
+    print(f"Expected spending ({len(expected)} rows): {expected_path}")
     return submission_path, spending_path
 
 
@@ -368,6 +371,7 @@ def _read_single_purchase(input_path: Path, config: dict[str, Any]) -> pd.DataFr
             **cleaning,
             "customer_id_column": customer_id_column,
         }
+        frame[customer_id_column] = frame[customer_id_column].astype("string")
         customers = pd.read_csv(customers_path, dtype={customer_id_column: "string"})
         cleaned_customers = preprocess_customer_dataset(customers, customer_config)
         frame = merge_with_clientes(
@@ -407,53 +411,11 @@ def predict_one(config_path: Path, input_path: Path) -> dict[str, Any]:
         "threshold": threshold,
         "repeat_purchase_90d": int(returns),
         "spend_next_90d_if_returning": conditional_spending,
+        "expected_spend_next_90d": probability * conditional_spending,
         "spend_next_90d": conditional_spending if returns else None,
     }
     print(json.dumps(result, indent=2, ensure_ascii=False, default=str))
     return result
-
-
-def _reference_row(inputs: pd.DataFrame) -> pd.DataFrame:
-    reference = {}
-    for column in inputs.columns:
-        values = inputs[column].dropna()
-        if pd.api.types.is_numeric_dtype(inputs[column]):
-            reference[column] = values.median() if not values.empty else np.nan
-        else:
-            modes = values.mode()
-            reference[column] = modes.iloc[0] if not modes.empty else np.nan
-    return pd.DataFrame([reference], columns=inputs.columns)
-
-
-def _model_output(model: Any, task: str, inputs: pd.DataFrame) -> float:
-    if task == "Classification":
-        return float(_probabilities(model, inputs)[0])
-    return float(_spending_predictions(model, inputs)[0])
-
-
-def local_perturbation_explanation(
-    model: Any,
-    task: str,
-    inputs: pd.DataFrame,
-    reference: pd.DataFrame,
-) -> tuple[float, list[dict[str, Any]]]:
-    original = _model_output(model, task, inputs)
-    rows = []
-    for column in inputs.columns:
-        perturbed = inputs.copy()
-        perturbed.loc[:, column] = reference.iloc[0][column]
-        changed_output = _model_output(model, task, perturbed)
-        rows.append(
-            {
-                "feature": column,
-                "current_value": inputs.iloc[0][column],
-                "reference_value": reference.iloc[0][column],
-                "output_when_replaced": changed_output,
-                "output_delta": original - changed_output,
-            }
-        )
-    rows.sort(key=lambda row: abs(row["output_delta"]), reverse=True)
-    return original, rows
 
 
 def explain_models(config_path: Path, input_path: Path) -> tuple[Path, Path]:
@@ -472,8 +434,9 @@ def explain_models(config_path: Path, input_path: Path) -> tuple[Path, Path]:
     output_dir.mkdir(parents=True, exist_ok=True)
 
     global_rows = []
+    grouped_rows = []
     local_explanations: dict[str, Any] = {
-        "method": LOCAL_EXPLANATION_METHOD,
+        "method": "SHAP",
         "ID": purchase.iloc[0].get(config["data"]["id_column"]),
         "models": {},
     }
@@ -496,8 +459,15 @@ def explain_models(config_path: Path, input_path: Path) -> tuple[Path, Path]:
             valid = labels.eq(1) & target.notna()
             y = target.loc[valid]
         inputs = inputs.loc[valid]
+        local_inputs = _model_inputs(purchase, artifact)
+        model = artifact["pipeline"]
+        if "geography" in model.named_steps:
+            geo = model.named_steps["geography"]
+            inputs = geo.transform(inputs)
+            local_inputs = geo.transform(local_inputs)
+            model = model[1:]
         importance = permutation_importance(
-            artifact["pipeline"],
+            model,
             inputs,
             y,
             scoring="roc_auc" if task == "Classification" else "neg_mean_absolute_error",
@@ -521,20 +491,19 @@ def explain_models(config_path: Path, input_path: Path) -> tuple[Path, Path]:
             )
         )
 
-        local_inputs = _model_inputs(purchase, artifact)
-        reference = _reference_row(inputs)
-        output, contributions = local_perturbation_explanation(
-            artifact["pipeline"],
-            task,
-            local_inputs,
-            reference,
+        local_explanations["models"][task] = local_shap(
+            model, task, inputs, local_inputs, int(config["seed"])
         )
-        local_explanations["models"][task] = {
-            "prediction": output,
-            "top_features": contributions[:20],
-            "all_features": contributions,
-        }
+        scoring = "roc_auc" if task == "Classification" else "neg_mean_absolute_error"
+        grouped_rows.extend(
+            dict(task=task, **row) for row in grouped_importance(
+                model, inputs, y, scoring, int(config["seed"])
+            )
+        )
 
+    grouped_path = output_dir / "grouped_permutation_importance.csv"
+    pd.DataFrame(grouped_rows).to_csv(grouped_path, index=False)
+    print(f"Grouped importance: {grouped_path}")
     global_path = output_dir / "global_permutation_importance.csv"
     local_path = output_dir / "local_explanations.json"
     pd.DataFrame(global_rows).to_csv(global_path, index=False)

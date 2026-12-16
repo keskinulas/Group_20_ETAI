@@ -61,3 +61,33 @@ class TerminalPredictionTests(unittest.TestCase):
             ["ID", "repeat_purchase_90d", "spend_next_90d"],
         )
         self.assertTrue(spending.empty)
+
+    def test_expected_spend_includes_below_threshold_rows(self):
+        from pathlib import Path
+        from tempfile import TemporaryDirectory
+        from unittest.mock import Mock, patch
+        from src import terminal
+
+        with TemporaryDirectory() as directory:
+            root = Path(directory)
+            config = terminal.load_config(terminal.PROJECT_ROOT / "config.yaml")
+            config["outputs"] = {}
+            config["data"]["sample_submission_path"] = str(root / "sample.csv")
+            (root / "sample.csv").write_text("ID,repeat_purchase_90d\n")
+            frame = pd.DataFrame({"ID": ["a", "b"]})
+            classifier, regressor = Mock(), Mock()
+            classifier.predict_proba.return_value = [[.8, .2], [.4, .6]]
+            regressor.predict.return_value = [50., 200.]
+            artifacts = [{"pipeline": classifier, "threshold": .41}, {"pipeline": regressor}]
+            with (
+                patch.object(terminal, "PROJECT_ROOT", root),
+                patch.object(terminal, "load_config", return_value=config),
+                patch.object(terminal, "_load_artifact", side_effect=artifacts),
+                patch.object(terminal, "_prepare_csvs", return_value=(None, frame)),
+                patch.object(terminal, "_model_inputs", return_value=frame),
+            ):
+                _, spending = terminal.predict_batch(root / "config.yaml")
+            expected = pd.read_csv(root / "outputs/expected_spending.csv")
+            self.assertEqual(expected.ID.tolist(), ["a", "b"])
+            self.assertEqual(expected.expected_spend_next_90d.tolist(), [10., 120.])
+            self.assertEqual(pd.read_csv(spending).spend_next_90d.tolist(), [200.])
