@@ -91,12 +91,15 @@ or use the fixed selected models from the terminal:
 ```bash
 python main.py train --config config.yaml
 python main.py predict-batch --config config.yaml
-python main.py predict-one --config config.yaml --input purchase.json
-python main.py explain --config config.yaml --input purchase.json
+python main.py predict-one --config config.yaml --input examples/predict_one_existing_customer.json
+python main.py predict-one --config config.yaml --input examples/predict_one_new_customer.json
+python main.py explain --config config.yaml --input examples/predict_one_existing_customer.json
 ```
 
-`train` starts from raw train/test/customer data, runs the configured cleaning and
-feature-generation functions, and fits the two fixed selections through
+Run `train` once to fit and save the selected models. `predict-batch`,
+`predict-one` and `explain` load those saved models; they do not retrain.
+`train` starts from raw train/test/customer data, runs the configured cleaning
+and feature-generation functions, and fits the two fixed selections through
 `build_selected_model`. It saves each fitted pipeline, its input column order,
 selected parameters, full project configuration, threshold and runtime metadata
 to the configured model paths. Classification uses all available binary labels;
@@ -118,29 +121,19 @@ a return and is calculated even below the classification threshold.
 Rows represent purchase dates. Summing overlapping 90-day forecasts for the
 same customer can double count revenue.
 
-`purchase.json` must be a JSON object with the `Total a Pagar` current-purchase
-value and any known purchase-time history/category fields used by the models.
-Fields not provided are handled by the fitted pipeline's imputation. Do not
-include either target. For example:
+`predict-one` and `explain` require a JSON object containing `Total a Pagar`;
+include any other purchase-time history/category values that are known. Do not
+include either target. Missing numeric and categorical values are imputed by
+the saved model pipeline. The [existing-customer example](examples/predict_one_existing_customer.json)
+uses a customer ID found in `clientes.csv`; the [new-customer example](examples/predict_one_new_customer.json)
+uses an ID absent from that file and represents a purchase with no prior history.
+Optional customer attributes are joined when a match exists; an unmatched ID
+does not prevent prediction.
 
-```json
-{
-  "ID": "new-purchase-1",
-  "customer_id": "customer-42",
-  "Total a Pagar": 558.11,
-  "purchase_date": "2026-10-29",
-  "prior_purchase_count": 2,
-  "prior_total_spend": 858.30,
-  "days_since_previous_purchase": 79,
-  "purchase_count_90d": 1,
-  "spend_90d": 349.49
-}
-```
-
-`predict-one` prints the probability, the threshold-based binary decision, the
-conditional spending estimate, and `spend_next_90d` (null when the customer is
-not classified as returning). Optional customer attributes are joined when a
-customer ID and the configured customer file are available.
+`predict-one` prints the return probability, `repeat_purchase_decision` (`yes`
+or `no`), the numeric `repeat_purchase_90d` decision, spending conditional on a
+return, and `expected_spend_next_90d` (probability times conditional spending).
+`spend_next_90d` is null when the decision is no.
 
 The `explain` command writes three files under `outputs/explanations/`.
 
@@ -168,38 +161,17 @@ chronological development periods and five/four candidate algorithms.
 `modeling` in `config.yaml` controls these experiment settings. Numeric
 preprocessing is fitted only on each training period.
 
-The development search and retained model configuration are written to `reports/modeling_results.json`, with the exact YAML and key package versions in `reports/modeling_results.metadata.json`. Selection scores are development results: these periods have already been inspected and reused to choose features/models. They are not an independent final performance estimate. The classification comparison/tuning uses ROC AUC, regression uses RMSE, and the decision threshold uses mean fold F1 with precision/recall reported. Optional geography is an ablation, not automatically part of the numeric model selection.
+The development search and retained model configuration are written to `reports/modeling_results.json`, with the exact YAML and key package versions in `reports/modeling_results.metadata.json`. Selection scores are development results: these periods have already been inspected and reused to choose features/models. They are not an independent final performance estimate. The classification comparison/tuning uses ROC AUC, regression uses RMSE, and the decision threshold uses mean fold F1 with precision/recall reported.
 
-`src/modeling.py` is the single definition of the notebook's feature views and candidate pipelines, so future training/prediction can import the same builders. The retained pair has one definition under `modeling.selected` in the YAML. `build_selected_model` reuses the existing feature/preprocessing functions to construct it: the classifier (70 predictors including three historical geographic features, median numeric imputation, PowerTransformer, categorical imputation/one-hot encoding, Logistic Regression C=0.1, threshold 0.41) and the simplified regressor (Extra Trees, pace/regularity features, 100 trees, min_samples_leaf=5, max_features=0.75). The historical comparison in `reports/comparison_before_after.md` used max_features=1.0. The current setting was selected in three of four development folds in a subsequent Extra Trees experiment. Training uses uncapped observed spending. The notebook's final cell evaluates this pair with the existing temporal evaluator and records it separately from the exploratory search. Rerunning the search does not overwrite the retained choice.
+`src/modeling.py` is the single definition of the notebook's feature views and candidate pipelines, so future training/prediction can import the same builders. The active pair is configured under `modeling.selected`: Logistic Regression with all engineered features, PowerTransformer, C=0.1 and threshold 0.41; and Extra Trees with pace/regularity features, 100 trees, `min_samples_leaf=5` and `max_features=0.75`. Training uses uncapped observed spending. The notebook's final cell evaluates this pair separately from the exploratory search; rerunning the search does not overwrite the retained choice. The current five-classifier/four-regressor scorecard is in [reports/model_family_comparison.md](reports/model_family_comparison.md), with the full temporal tables in the notebook. SHAP and permutation-based explanations are summarized in [reports/model_interpretation.md](reports/model_interpretation.md).
 
-## Geographic feature experiment
+## Model-family comparison and selected-model evaluation
 
-Run `python -m src.geography_comparison` after cleaning with `clientes.csv`
-available. The retained classifier one-hot encodes the four geographic
-fields and adds the combined features when `modeling.selected.Classification.geography`
-is enabled. Each fitted classifier stores the training history required for
-lookup. Treat the saved model as sensitive training data. A missing purchase
-date leaves the three extra features missing for training-time imputation. The retained spending model uses no geographic predictors.
-
-The experiment compares fixed models across the four development blocks,
-excluding the final replay. It uses expanding histories ending at least
-90 days before each row, restricted to the training block. Region and
-municipality target means use 20 pseudo-observations at the historical
-global mean. Unseen areas use that mean. Rows without any eligible history
-use the fitted pipeline's missing-value handling. Relative spend divides
-90-day spending by the smoothed commercial-region average.
-
-In [the fold results](reports/geography_comparison.csv), `encoded` adds
-both target means, `relative` adds relative spend and `combined` adds all
-three. For classification, `no_geo` removes the four geographic fields and
-`replace` substitutes only the two target means. At the fixed 0.41 threshold,
-the combined variant raised mean F1 from 0.7419 to 0.7485. It increased
-conditional spending RMSE from €1,967 to €2,097. These are exploratory
-results. The combined features are enabled for classification only.
-
-Run `python -m src.final_evaluation` for the fixed-model comparison.
-See [final performance](reports/final_performance.md) for the historical
-replay and delivery checks.
+The family comparison and selected-model metrics are both development
+evaluations on periods reused during feature and model selection. The selected
+model metrics are written to `reports/modeling_results.json` with the matching
+configuration and runtime metadata; neither artifact is an untouched external
+test estimate.
 
 ## Nested temporal evaluation
 

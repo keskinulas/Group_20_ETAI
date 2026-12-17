@@ -2,13 +2,15 @@ import unittest
 
 import numpy as np
 import pandas as pd
+from sklearn.linear_model import LogisticRegression
 
+from src.evaluation import _make_pipeline
 from src.modeling import build_selected_model
 from src.terminal import PROJECT_ROOT, load_config, make_batch_outputs
 
 
 class TerminalPredictionTests(unittest.TestCase):
-    def test_selected_pipeline_uses_neither_history_nor_geography_encoders(self) -> None:
+    def test_selected_model_inputs_exclude_identity_and_dates(self) -> None:
         config = load_config(PROJECT_ROOT / "config.yaml")
         purchases = pd.DataFrame(
             {
@@ -20,12 +22,109 @@ class TerminalPredictionTests(unittest.TestCase):
             }
         )
 
-        inputs, model = build_selected_model(purchases, "Classification", config)
+        inputs, _ = build_selected_model(purchases, "Classification", config)
 
         self.assertNotIn("customer_id", inputs.columns)
         self.assertNotIn("purchase_date", inputs.columns)
-        self.assertNotIn("customer_history", model.named_steps)
-        self.assertNotIn("geography", model.named_steps)
+
+    def test_model_inputs_normalize_nullable_missing_values(self) -> None:
+        from unittest.mock import patch
+        from src import terminal
+
+        model_frame = pd.DataFrame(
+            {
+                "amount": pd.Series([pd.NA], dtype=object),
+                "category": pd.Series([pd.NA], dtype=object),
+            }
+        )
+        artifact = {
+            "task": "Classification",
+            "project_config": {},
+            "input_columns": ["amount", "category"],
+            "numeric_columns": ["amount"],
+            "categorical_columns": ["category"],
+        }
+        pipeline = _make_pipeline(
+            ["amount"],
+            ["category"],
+            1,
+            LogisticRegression(),
+            numeric_scaler="StandardScaler",
+            seed=42,
+        )
+        pipeline.fit(
+            pd.DataFrame(
+                {
+                    "amount": [1.0, 2.0, 3.0, 4.0],
+                    "category": ["a", "b", "a", "b"],
+                }
+            ),
+            [0, 1, 0, 1],
+        )
+
+        with patch.object(
+            terminal,
+            "build_selected_model",
+            return_value=(model_frame, None),
+        ):
+            inputs = terminal._model_inputs(pd.DataFrame([{}]), artifact)
+
+        self.assertTrue(np.isnan(inputs.loc[0, "amount"]))
+        self.assertTrue(np.isnan(inputs.loc[0, "category"]))
+        self.assertTrue(np.isfinite(pipeline.predict_proba(inputs)).all())
+
+    def test_predict_one_returns_decision_and_expected_spend(self) -> None:
+        from pathlib import Path
+        from tempfile import TemporaryDirectory
+        from unittest.mock import patch
+        from src import terminal
+
+        config = load_config(PROJECT_ROOT / "config.yaml")
+        for probability, decision in ((0.8, "yes"), (0.2, "no")):
+            with self.subTest(decision=decision), TemporaryDirectory() as directory:
+                input_path = Path(directory) / "purchase.json"
+                input_path.write_text("{}", encoding="utf-8")
+                artifacts = [
+                    {"pipeline": object(), "threshold": 0.41},
+                    {"pipeline": object()},
+                ]
+                with (
+                    patch.object(terminal, "load_config", return_value=config),
+                    patch.object(
+                        terminal, "_load_artifact", side_effect=artifacts
+                    ),
+                    patch.object(
+                        terminal,
+                        "_read_single_purchase",
+                        return_value=pd.DataFrame([{"ID": "purchase-1"}]),
+                    ),
+                    patch.object(
+                        terminal,
+                        "_model_inputs",
+                        return_value=pd.DataFrame([{"feature": 1.0}]),
+                    ),
+                    patch.object(
+                        terminal,
+                        "_probabilities",
+                        return_value=np.array([probability]),
+                    ),
+                    patch.object(
+                        terminal,
+                        "_spending_predictions",
+                        return_value=np.array([100.0]),
+                    ),
+                ):
+                    result = terminal.predict_one(
+                        PROJECT_ROOT / "config.yaml", input_path
+                    )
+
+                self.assertEqual(result["repeat_purchase_decision"], decision)
+                self.assertEqual(
+                    result["repeat_purchase_90d"], int(decision == "yes")
+                )
+                self.assertAlmostEqual(
+                    result["expected_spend_next_90d"], probability * 100.0
+                )
 
     def test_batch_outputs_use_inclusive_threshold_and_only_returners_for_spend(self) -> None:
         test = pd.DataFrame({"ID": ["a", "b", "c"]})

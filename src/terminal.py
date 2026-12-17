@@ -223,9 +223,11 @@ def _model_inputs(frame: pd.DataFrame, artifact: dict[str, Any]) -> pd.DataFrame
     )
     inputs = inputs.reindex(columns=artifact["input_columns"])
     for column in artifact["numeric_columns"]:
-        inputs[column] = pd.to_numeric(inputs[column], errors="coerce")
+        numeric = pd.to_numeric(inputs[column], errors="coerce")
+        inputs[column] = numeric.to_numpy(dtype=float, na_value=np.nan)
     for column in artifact["categorical_columns"]:
-        inputs[column] = inputs[column].astype(object)
+        values = inputs[column].astype(object)
+        inputs[column] = values.where(pd.notna(values), np.nan)
     return inputs
 
 
@@ -409,6 +411,7 @@ def predict_one(config_path: Path, input_path: Path) -> dict[str, Any]:
         "ID": purchase.iloc[0].get(config["data"]["id_column"]),
         "repeat_purchase_probability": probability,
         "threshold": threshold,
+        "repeat_purchase_decision": "yes" if returns else "no",
         "repeat_purchase_90d": int(returns),
         "spend_next_90d_if_returning": conditional_spending,
         "expected_spend_next_90d": probability * conditional_spending,
@@ -461,11 +464,6 @@ def explain_models(config_path: Path, input_path: Path) -> tuple[Path, Path]:
         inputs = inputs.loc[valid]
         local_inputs = _model_inputs(purchase, artifact)
         model = artifact["pipeline"]
-        if "geography" in model.named_steps:
-            geo = model.named_steps["geography"]
-            inputs = geo.transform(inputs)
-            local_inputs = geo.transform(local_inputs)
-            model = model[1:]
         importance = permutation_importance(
             model,
             inputs,

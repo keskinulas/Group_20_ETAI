@@ -31,6 +31,36 @@ The `explain` command writes three files under `outputs/explanations/`.
 These diagnostics describe fitted model behavior. They cannot establish
 causation or measure performance on unseen rows.
 
+## Current SHAP example
+
+The current run explained one row from the processed test set. The
+classification model predicted a repeat-purchase probability of `0.978`
+(threshold `0.41`); its SHAP values sum with the base value to `3.786` log-odds.
+The regression model predicted `€2,922.41` conditional on a return; its SHAP
+values sum with the base value to that euro prediction.
+
+| Classification feature | Contribution to log-odds |
+|---|---:|
+| `purchase_count_90d` | +0.408 |
+| `payment_type` | -0.341 |
+| `dow_sin` | -0.233 |
+| `month_sin` | +0.226 |
+| `Total Bruto` | +0.210 |
+
+| Regression feature | Contribution (€) |
+|---|---:|
+| `prior_purchase_count` | +918.65 |
+| `purchase_count_90d` | +715.70 |
+| `prior_spend_per_tenure_day` | -348.26 |
+| `prior_mean_purchase_value` | -286.11 |
+| `relative_gap_variability` | +89.72 |
+
+These are local contributions for one example, not global feature rankings or
+performance metrics. `global_permutation_importance.csv` and
+`grouped_permutation_importance.csv` provide complementary permutation-based
+importance summaries in `outputs/explanations/`. The SHAP implementation
+validates that the contributions reconstruct each model's explained output.
+
 ## Evaluation limitations
 
 The selected models, features and `0.41` classification threshold were retained
@@ -48,10 +78,10 @@ the report shows fold R² for the HistGradientBoosting comparison around `0.244`
 versus shuffled-fold R² around `0.523`, with some folds dominated by one
 customer's spending.
 
-The retained Extra Trees regressor's temporal development result (R² about
-`0.467`, MAE about €1,264 and RMSE about €2,178) uses the already inspected
-development periods. It is conditional on actual returners and should not be
-presented as an independent estimate of deployment performance. A future
-assessment should freeze models and threshold before evaluating on a genuinely
-untouched temporal holdout, and report customer-aware uncertainty and the
-conditional regression population.
+The retained Extra Trees regressor's current temporal development result
+(R² about `0.469`, MAE about €1,255 and RMSE about €2,178) uses the already
+inspected development periods. It is conditional on actual returners and
+should not be presented as an independent estimate of deployment performance.
+A future assessment should freeze models and threshold before evaluating on a
+genuinely untouched temporal holdout, and report customer-aware uncertainty and
+the conditional regression population.
