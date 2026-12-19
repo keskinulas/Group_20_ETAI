@@ -2,7 +2,7 @@
 
 Previously inspected development dates; not an independent test.
 
-Numeric classifier passes acceptance checks: **True**
+Numeric classifier passes acceptance checks: **False**
 
 ## Development periods
 
@@ -18,7 +18,7 @@ Numeric classifier passes acceptance checks: **True**
 | --- | --- | --- | --- |
 | temporal_f1 | 0.0090 | -0.0050 | True |
 | temporal_roc_auc | 0.0022 | -0.0050 | True |
-| customer_grouped_f1 | -0.0049 | -0.0050 | True |
+| customer_grouped_f1 | -0.0052 | -0.0050 | False |
 | customer_grouped_roc_auc | -0.0028 | -0.0050 | True |
 | temporal_period_1_f1 | 0.0144 | -0.0200 | True |
 | temporal_period_2_f1 | 0.0157 | -0.0200 | True |
@@ -29,7 +29,7 @@ Numeric classifier passes acceptance checks: **True**
 | protocol | roc_auc | f1 | precision | recall |
 | --- | --- | --- | --- | --- |
 | temporal | 0.8016 | 0.7479 | 0.6629 | 0.8590 |
-| customer_grouped | 0.7810 | 0.7503 | 0.6736 | 0.8470 |
+| customer_grouped | 0.7810 | 0.7506 | 0.6738 | 0.8475 |
 
 ## numeric
 

@@ -12,7 +12,7 @@
 
 ## Earlier evaluation records
 
-The commands below use the current configuration when rerun. The main modeling results and older interpretation examples predate numeric adoption. The business analysis has been refreshed.
+The commands below use the current configuration when rerun. Main results, business analysis and interpretation are refreshed for the adopted numeric classifier and max_features=1.0 Extra Trees. Historical verification reports predate adoption.
 
 | Evidence | Command/source |
 |---|---|
@@ -21,12 +21,16 @@ The commands below use the current configuration when rerun. The main modeling r
 | Frozen numeric-classifier acceptance comparison | `python main.py compare-classifiers`, `classifier_comparison.json` and `.md` |
 | Open-ended business error analysis | `python main.py analyze-business`, `business_error_analysis.json` and `.md` |
 | Empirical noise assessment | `python main.py assess-noise`, `noise_assessment.json` and `.md` |
-| Earlier model interpretation | `model_interpretation.md` and the terminal explanation outputs |
-| Scope reduction parity, sizes, test results and decisions | `scope_simplification_verification.json` and `.md` |
+| Current model interpretation | `model_interpretation.md` and the terminal explanation outputs |
+| Current baseline, final checks and release exception | `handoff_completion.json` and `.md` |
 
 Each generated JSON has configuration/runtime metadata. The main notebook presents the shared workflow and relevant earlier feature evidence. The categorical notebook remains evidence for assessing categorical inputs. Current development results are not an independent test.
 
-The selected Logistic Regression and Extra Trees remain configured under modeling.selected. The numeric candidate passed all checks against the 0.35 reference. The deployed model now uses 17 numeric inputs at 0.45. Search outcomes do not overwrite retained models. Explain the retained-versus-search distinction when presenting scores.
+The selected Logistic Regression and Extra Trees remain configured under modeling.selected. The Mac record passed against the 0.35 reference; the Windows replay fails the customer F1 margin (-0.00522496 versus -0.005), so see handoff_completion.md. The deployed model now uses 17 numeric inputs at 0.45. Search outcomes do not overwrite retained models. Explain the retained-versus-search distinction when presenting scores.
+
+## Handoff completion
+
+`cleaning_decisions.md` and the notebook-generated JSON explain exclusions, predictor repairs and missing outcomes. `handoff_completion.md` records the reproduced baseline and final checks. `submission_manifest.json` lists package contents, source/input hashes and the generated Kaggle CSV hash. The external Kaggle upload and repository access still require confirmation by the group.
 
 ## Historical records
 
@@ -34,6 +38,6 @@ The grouped/scaler grid, direct/log-target temporal grid, nested search and clus
 
 This applies to grouped_cv_results, nested_temporal, segment_comparison, window_delta comparisons, comparison_before_after, ratio_comparison, model_tuning_results and classification_threshold_results, including their metadata where present. Historical configurations, feature counts and environments may differ. Do not copy their metrics or thresholds into the current scorecard.
 
-The earlier refactoring_verification files document exact parity of the preceding structural refactor, before experimental scope was reduced. The scope_simplification_verification files supersede them as the description of the current code and its checks.
+The earlier refactoring_verification files document exact parity of the preceding structural refactor, before experimental scope was reduced. Both verification sets are historical. The handoff_completion report describes the current code and checks.
 
 CSV records are retained. The complete implementation before scope reduction and detailed audit outputs are also frozen locally in the etai-scope-audit directory referenced by the current verification report. Any historical source needed for a claim in the final submission must be included with that claim; a local-only archive is not a submitted deliverable.

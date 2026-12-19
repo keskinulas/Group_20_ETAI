@@ -219,4 +219,12 @@ def make_feature_sets(purchases, config):
 def build_selected_features(purchases, task, config):
     """Prepare selected inputs without constructing an unused estimator."""
     view = config["modeling"]["selected"][task]["features"]
-    return build_feature_matrix(purchases) if view == "All engineered" else make_feature_sets(purchases, config)[view]
+    inputs = build_feature_matrix(purchases) if view == "All engineered" else make_feature_sets(purchases, config)[view]
+    data = config["data"]
+    forbidden = {data[key] for key in ("id_column", "customer_id_column", "date_column",
+                                       "classification_target", "regression_target")}
+    if forbidden.intersection(inputs.columns):
+        if view != "All engineered":
+            raise ValueError("IDs, dates and targets cannot be configured as model predictors.")
+        inputs = inputs.drop(columns=list(forbidden), errors="ignore")
+    return inputs

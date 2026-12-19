@@ -1,101 +1,36 @@
-# Selected-model interpretation and evaluation limits
+# Current model interpretation
 
-> Historical examples below use 0.41. The deployed numeric classifier uses a 0.45 threshold. Its 17 inputs and three fitted missingness indicators produce 20 transformed terms. SHAP explains these terms in log-odds after median imputation and Yeo-Johnson scaling. The earlier categorical explanations below describe a previous model.
+The deployed model pair is numeric Logistic Regression (17 raw inputs, C=0.1, threshold 0.45) and Extra Trees (9 raw inputs, 100 trees, min_samples_leaf=5, max_features=1.0). Both retain their fitted missingness indicators. Earlier categorical examples and 0.41 thresholds describe historical models.
 
-## Running the explanations
-
-Both models group `has_gap_history` under `customer_history` for grouped
-permutation importance. It indicates whether the customer's previous purchase
-intervals have a recorded mean. Individual SHAP contributions are unchanged.
-
-Train the retained models and then generate global and individual explanation
-files:
+## Reproduction
 
 ```bash
-python main.py train --config config.yaml
-python main.py explain --config config.yaml --input purchase.json
+python main.py train
+python main.py explain --input examples/predict_one_existing_customer.json
+python main.py validation-importance
 ```
 
-The `explain` command writes three files under `outputs/explanations/`.
+`explain` produces training-row individual and grouped permutation CSVs and local SHAP JSON. `validation-importance` fits separate pipelines on earlier rows and measures importance on later validation rows; it does not overwrite the deployed models. The validation dates have already informed selection, so this is not an independent final test.
 
-- `global_permutation_importance.csv` measures individual columns.
-- `grouped_permutation_importance.csv` shuffles related columns together
-  using the same row permutation within a group. Both CSVs summarize five
-  repeats on fitted training rows. Larger drops in ROC AUC or increases in
-  spending MAE indicate greater model reliance. Groups preserve internal
-  relationships but can break dependencies across groups.
-- `local_explanations.json` contains SHAP values for the requested purchase.
-  Add all contributions to the base value to recover `explained_output`.
-  Logistic regression uses LinearExplainer with a correlation-aware Impute
-  masker and 1,000 sampled permutations. Each categorical variable enters
-  as its fitted one-hot logit contribution. Apply the sigmoid to the total
-  log-odds to recover the probability. Extra Trees uses path-dependent
-  TreeExplainer in euros conditional on returning. Missingness indicators
-  can appear separately. Neither explanation attributes the combined
-  expected spending estimate.
+## Meaning of the outputs
 
-These diagnostics describe fitted model behavior. They cannot establish
-causation or measure performance on unseen rows.
+- Individual permutation importance measures the change in ROC AUC or MAE after shuffling one raw feature. Related derived predictors can contain shared information; shuffling can break their relationships.
+- Grouped permutation shuffles a group with one row ordering, preserving relationships within that group. It can still break relationships between groups. `has_gap_history` is customer history. Calendar encodings belong to calendar for the historical engineered model; the deployed numeric view does not use them.
+- Numeric Logistic Regression uses correlation-aware Linear SHAP with an Impute masker and 1,000 sampled permutations on fitted transformed inputs. Base plus contributions reconstructs log-odds. Apply the sigmoid to the total to obtain a probability; do not apply it to each contribution and add.
+- Extra Trees uses path-dependent Tree SHAP in euros conditional on returning. The two models' contributions cannot simply be added to explain probability times conditional spending.
+- Five permutation repeats measure shuffle variation, not full sampling or deployment uncertainty. The outputs describe model behavior, not causes or effects of marketing interventions.
 
-Calendar encodings (`month_sin`, `month_cos`, `dow_sin`, `dow_cos`) belong to
-the `calendar` permutation group, alongside legacy calendar names. They are
-shuffled together, separately from `current_order`. Correcting their previous
-group assignment changes grouped permutation importance values, while model
-predictions, individual-column importance and local SHAP calculations remain
-unchanged. Regenerate the grouped importance CSV with the `explain` command;
-historical scope-verification outputs predate this correction.
+## Current existing-customer example
 
-## Current SHAP example
+Generated from `examples/predict_one_existing_customer.json`. Column meanings differ between tasks: the classifier prediction is a probability while its explained total is log-odds; the regressor prediction and explained total are euros.
 
-The current run explained one row from the processed test set. The
-classification model predicted a repeat-purchase probability of `0.978`
-(threshold `0.41`); its SHAP values sum with the base value to `3.786` log-odds.
-The regression model predicted `€2,922.41` conditional on a return; its SHAP
-values sum with the base value to that euro prediction.
+| Task | Prediction | Base | Explained total | Contribution scale |
+| --- | ---: | ---: | ---: | --- |
+| Classification | 0.752420 | 0.452721 | 1.111564 | log_odds |
+| Regression | 888.345626 | 1921.531650 | 888.345626 | EUR |
 
-| Classification feature | Contribution to log-odds |
-|---|---:|
-| `purchase_count_90d` | +0.408 |
-| `payment_type` | -0.341 |
-| `dow_sin` | -0.233 |
-| `month_sin` | +0.226 |
-| `Total Bruto` | +0.210 |
+The JSON contains all contributions and feature names. Additivity was checked for both tasks; classifier reconstruction also agrees with the sigmoid of the total. These are one customer's local contributions, not a global ranking.
 
-| Regression feature | Contribution (€) |
-|---|---:|
-| `prior_purchase_count` | +918.65 |
-| `purchase_count_90d` | +715.70 |
-| `prior_spend_per_tenure_day` | -348.26 |
-| `prior_mean_purchase_value` | -286.11 |
-| `relative_gap_variability` | +89.72 |
+## Evaluation limits
 
-These are local contributions for one example, not global feature rankings or
-performance metrics. `global_permutation_importance.csv` and
-`grouped_permutation_importance.csv` provide complementary permutation-based
-importance summaries in `outputs/explanations/`. The SHAP implementation
-validates that the contributions reconstruct each model's explained output.
-
-## Evaluation limitations
-
-The selected models, features and `0.41` classification threshold were retained
-after development data had already been inspected. The development periods are
-therefore not independent final evaluation data. In particular, threshold
-selection by development F1 makes the selected threshold's F1 optimistic as a
-final estimate.
-
-The row-shuffled KFold protocol can place purchases from the same customer in
-training and validation. GroupKFold prevents that and shows lower classification
-ROC AUC in the supplementary comparison (about `0.797` to `0.783` for its
-HistGradientBoosting comparison). These comparison values do not directly score
-the retained Logistic Regression. Grouped regression is especially variable:
-the report shows fold R² for the HistGradientBoosting comparison around `0.244`
-versus shuffled-fold R² around `0.523`, with some folds dominated by one
-customer's spending.
-
-The retained Extra Trees regressor's current temporal development result
-(R² about `0.469`, MAE about €1,255 and RMSE about €2,178) uses the already
-inspected development periods. It is conditional on actual returners and
-should not be presented as an independent estimate of deployment performance.
-A future assessment should freeze models and threshold before evaluating on a
-genuinely untouched temporal holdout, and report customer-aware uncertainty and
-the conditional regression population.
+Training-row importance can reflect fitted behavior without generalizing. Validation importance is a stronger sensitivity check, but its periods are reused development data. Customer-separated folds answer a different question from time-ordered folds. Neither establishes causation, independent final performance or guaranteed accuracy for the 196 returners whose spending labels are missing.

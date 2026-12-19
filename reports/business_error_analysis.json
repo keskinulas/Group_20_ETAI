@@ -197,6 +197,9 @@
   ],
   "discussion": [
     "Check sample counts before comparing no-history and established purchases.",
+    "No-history purchases: prefer a low-cost onboarding contact or manual review. There are only 42/40/44 classification cases and 8/3/10 observed spending outcomes per period; do not promise reliable individual spending estimates.",
+    "Established customers: use probability and expected spending to prioritize account review. Predictive scores do not establish that a retention intervention will change behavior, and overlapping 90-day forecasts cannot be added as independent revenue.",
+    "Historically high-spending customers: use human review and a budget buffer for large commitments. Absolute errors can be large because amounts are large; this analysis supplies neither a calibrated interval nor a relative-error comparison.",
     "Large absolute errors for high-spending customers justify cautious budgeting, not a causal targeting claim.",
     "The two history partitions overlap with the two spending partitions; do not sum all four groups."
   ]

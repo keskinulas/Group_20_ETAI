@@ -3,11 +3,31 @@ import unittest
 import numpy as np
 import pandas as pd
 
-from src.features import build_feature_matrix, engineer_features
+from src.features import build_feature_matrix, build_selected_features, engineer_features
+from src.data import PROJECT_ROOT, load_config
 from src.preprocessing import clean_dataset, merge_with_clientes
 
 
 class FeatureEngineeringTests(unittest.TestCase):
+    def test_renamed_targets_never_enter_selected_feature_views(self):
+        config = load_config(PROJECT_ROOT / "config.yaml")
+        frame = pd.read_csv(PROJECT_ROOT / config["cleaning"]["train_output_path"], nrows=4)
+        frame = frame.rename(columns={"repeat_purchase_90d": "future_return", "spend_next_90d": "future_amount"})
+        config["data"].update(classification_target="future_return", regression_target="future_amount")
+        for task, view in (("Classification", "All ratios"), ("Classification", "All engineered"),
+                           ("Regression", "Pace and regularity")):
+            with self.subTest(task=task, view=view):
+                config["modeling"]["selected"][task]["features"] = view
+                inputs = build_selected_features(frame, task, config)
+                self.assertTrue({"future_return", "future_amount"}.isdisjoint(inputs.columns))
+
+    def test_target_in_configured_baseline_is_rejected(self):
+        config = load_config(PROJECT_ROOT / "config.yaml")
+        frame = pd.read_csv(PROJECT_ROOT / config["cleaning"]["train_output_path"], nrows=4)
+        config["modeling"]["baseline_features"].append(config["data"]["regression_target"])
+        with self.assertRaisesRegex(ValueError, "targets cannot"):
+            build_selected_features(frame, "Classification", config)
+
     def test_ratio_features_preserve_missing_values_and_clip_denominators(self) -> None:
         frame = pd.DataFrame(
             {

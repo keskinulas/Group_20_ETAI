@@ -47,20 +47,17 @@
   "selected": {
     "Classification": {
       "model": "Logistic Regression",
-      "features": "All engineered",
-      "scaler": "PowerTransformer",
-      "one_hot_min_frequency": 5,
+      "features": "All ratios",
       "parameters": {
-        "model__C": 0.1,
-        "model__max_iter": 2000
+        "model__C": 0.1
       },
-      "threshold": 0.41
+      "threshold": 0.45
     },
     "Regression": {
       "model": "Extra Trees",
       "features": "Pace and regularity",
       "parameters": {
-        "model__max_features": 0.75,
+        "model__max_features": 1.0,
         "model__min_samples_leaf": 5
       }
     }
@@ -138,58 +135,58 @@
       "folds": [
         {
           "Period": "2021-07-31",
-          "ROC AUC": 0.8375275895636752,
-          "Average precision": 0.8801567783760749,
-          "Accuracy": 0.7120743034055728,
-          "F1": 0.7596899224806202
+          "ROC AUC": 0.827070060624753,
+          "Average precision": 0.8688249253700919,
+          "Accuracy": 0.7105263157894737,
+          "F1": 0.7671232876712328
         },
         {
           "Period": "2022-07-13",
-          "ROC AUC": 0.7686032591906086,
-          "Average precision": 0.7822191710479073,
-          "Accuracy": 0.6894409937888198,
-          "F1": 0.6978851963746223
+          "ROC AUC": 0.7846385542168675,
+          "Average precision": 0.7934646609851923,
+          "Accuracy": 0.6972049689440993,
+          "F1": 0.7186147186147186
         },
         {
           "Period": "2023-06-17",
-          "ROC AUC": 0.7986187057496064,
-          "Average precision": 0.8680884333363055,
-          "Accuracy": 0.7226502311248074,
-          "F1": 0.7812879708383961
+          "ROC AUC": 0.7997842502696872,
+          "Average precision": 0.8664928145585494,
+          "Accuracy": 0.7195685670261941,
+          "F1": 0.7848699763593381
         }
       ],
       "mean": {
-        "ROC AUC": 0.8015831848346301,
-        "Average precision": 0.8434881275867626,
-        "Accuracy": 0.7080551761064,
-        "F1": 0.7462876965645462
+        "ROC AUC": 0.8038309550371027,
+        "Average precision": 0.842927466971278,
+        "Accuracy": 0.709099950586589,
+        "F1": 0.7568693275484298
       }
     },
     "Regression": {
       "folds": [
         {
           "Period": "2021-07-31",
-          "RMSE": 2369.165902741303,
-          "MAE": 1402.6501220480884,
-          "R2": 0.43278268359967575
+          "RMSE": 2290.8311633904086,
+          "MAE": 1366.9473636209782,
+          "R2": 0.46967182775968264
         },
         {
           "Period": "2022-07-13",
-          "RMSE": 1662.983215000116,
-          "MAE": 1079.7344438061332,
-          "R2": 0.5607706508126282
+          "RMSE": 1672.6946047788008,
+          "MAE": 1085.557363452717,
+          "R2": 0.5556257014717527
         },
         {
           "Period": "2023-06-17",
-          "RMSE": 2502.4486470759475,
-          "MAE": 1283.5159915165752,
-          "R2": 0.4126136339618972
+          "RMSE": 2486.5076831449824,
+          "MAE": 1290.5879452799938,
+          "R2": 0.42007327269422834
         }
       ],
       "mean": {
-        "RMSE": 2178.199254939122,
-        "MAE": 1255.3001857902655,
-        "R2": 0.46872232279140036
+        "RMSE": 2150.011150438064,
+        "MAE": 1247.6975574512296,
+        "R2": 0.48179026730855457
       }
     }
   },
@@ -411,26 +408,26 @@
       {
         "Model": "Histogram Gradient Boosting",
         "Period": "2021-07-31",
-        "ROC AUC": 0.7884687671681783,
-        "Average precision": 0.8378556357724293,
+        "ROC AUC": 0.7897024664347057,
+        "Average precision": 0.8387264094808817,
         "Accuracy": 0.7027863777089783,
-        "F1": 0.7362637362637363
+        "F1": 0.7348066298342542
       },
       {
         "Model": "Histogram Gradient Boosting",
         "Period": "2022-07-13",
-        "ROC AUC": 0.7520273401297497,
-        "Average precision": 0.771939768234909,
-        "Accuracy": 0.6754658385093167,
-        "F1": 0.672926447574335
+        "ROC AUC": 0.7458970497374111,
+        "Average precision": 0.7630951237653004,
+        "Accuracy": 0.6863354037267081,
+        "F1": 0.684375
       },
       {
         "Model": "Histogram Gradient Boosting",
         "Period": "2023-06-17",
-        "ROC AUC": 0.7853265384567695,
-        "Average precision": 0.8574477629346853,
-        "Accuracy": 0.7257318952234206,
-        "F1": 0.7715019255455713
+        "ROC AUC": 0.7824399558581011,
+        "Average precision": 0.8562320684546496,
+        "Accuracy": 0.7157164869029276,
+        "F1": 0.7651177593889242
       }
     ],
     "Regression": [

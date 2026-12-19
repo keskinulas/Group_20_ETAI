@@ -23,7 +23,7 @@ Fixed retained selection; development results, not an independent test.
 | --- | --- | --- | --- | --- |
 | Extra Trees | 0.7992 | 0.8370 | 0.7230 | 0.7524 |
 | Gradient Boosting | 0.7793 | 0.8248 | 0.7053 | 0.7299 |
-| Histogram Gradient Boosting | 0.7753 | 0.8224 | 0.7013 | 0.7269 |
+| Histogram Gradient Boosting | 0.7727 | 0.8194 | 0.7016 | 0.7281 |
 | Logistic Regression | 0.8037 | 0.8439 | 0.7218 | 0.7478 |
 | Random Forest | 0.7924 | 0.8293 | 0.7202 | 0.7506 |
 
@@ -40,7 +40,7 @@ Fixed retained selection; development results, not an independent test.
 
 | task | ROC AUC | Average precision | Accuracy | F1 | RMSE | MAE | R2 |
 | --- | --- | --- | --- | --- | --- | --- | --- |
-| Classification | 0.8016 | 0.8435 | 0.7081 | 0.7463 |  |  |  |
-| Regression |  |  |  |  | 2178.1993 | 1255.3002 | 0.4687 |
+| Classification | 0.8038 | 0.8429 | 0.7091 | 0.7569 |  |  |  |
+| Regression |  |  |  |  | 2150.0112 | 1247.6976 | 0.4818 |
 
 Full precision, per-fold values and configuration are in `modeling_results.json` and its metadata file.
