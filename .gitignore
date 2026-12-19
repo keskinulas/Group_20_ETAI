@@ -2,7 +2,5 @@
 models/
 outputs/
 __pycache__/
-*.py[cod]
-*.pdf
-*.png
-output/architecture/project_architecture_guide.docx
+/tests
+
