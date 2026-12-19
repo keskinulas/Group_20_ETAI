@@ -4,8 +4,8 @@ from pathlib import Path
 from threadpoolctl import threadpool_limits
 
 from src.data import PROJECT_ROOT, clean_csv_files, engineer_feature_csvs
-from src.experiments import (run_development_evaluation, run_customer_sensitivity,
-                             compare_classifiers, evaluate_business_groups, assess_noise)
+from src.experiments import (compare_scalers, validation_importance, run_development_evaluation, run_customer_sensitivity,
+                             compare_regressors, tune_classifier, compare_classifiers, evaluate_business_groups, assess_noise)
 from src.terminal import explain_models, predict_batch, predict_one, train_selected_models
 
 
@@ -21,6 +21,10 @@ def main() -> None:
             "clean",
             "feature",
             "evaluate",
+            "validation-importance",
+            "compare-scalers",
+            "tune-classifier",
+            "compare-regressors",
             "evaluate-customers",
             "compare-classifiers",
             "analyze-business",
@@ -42,8 +46,20 @@ def main() -> None:
         results = clean_csv_files(args.config)
     elif args.command == "feature":
         results = engineer_feature_csvs(args.config)
+    elif args.command == "compare-scalers":
+        compare_scalers(args.config)
+        return
+    elif args.command == "validation-importance":
+        validation_importance(args.config)
+        return
     elif args.command == "evaluate":
         run_development_evaluation(args.config)
+        return
+    elif args.command == "compare-regressors":
+        compare_regressors(args.config)
+        return
+    elif args.command == "tune-classifier":
+        print(tune_classifier(args.config)["candidate"])
         return
     elif args.command == "evaluate-customers":
         run_customer_sensitivity(args.config)

@@ -1,6 +1,18 @@
 # Experiment records
 
-## Current reproducible results
+## Current selection experiments
+
+- [Classifier tuning](classifier_tuning.md) documents the previous 69-feature reference at 0.35.
+- [Extra Trees comparison](regressor_comparison.md) supports the deployed value of 1.0.
+- [Classifier comparison](classifier_comparison.md) and [customer sensitivity](customer_sensitivity.md) cover the adopted numeric classifier at 0.45. The comparison uses the 0.35 reference.
+
+## Validation diagnostics
+
+[Validation importance](validation_importance.md) uses future rows within each development split. Run `python main.py validation-importance` to regenerate it. The fitted-model training diagnostics remain in `outputs/explanations/`.
+
+## Earlier evaluation records
+
+The commands below use the current configuration when rerun. The main modeling results and older interpretation examples predate numeric adoption. The business analysis has been refreshed.
 
 | Evidence | Command/source |
 |---|---|
@@ -9,12 +21,12 @@
 | Frozen numeric-classifier acceptance comparison | `python main.py compare-classifiers`, `classifier_comparison.json` and `.md` |
 | Open-ended business error analysis | `python main.py analyze-business`, `business_error_analysis.json` and `.md` |
 | Empirical noise assessment | `python main.py assess-noise`, `noise_assessment.json` and `.md` |
-| Current model interpretation | `model_interpretation.md` and the terminal explanation outputs |
+| Earlier model interpretation | `model_interpretation.md` and the terminal explanation outputs |
 | Scope reduction parity, sizes, test results and decisions | `scope_simplification_verification.json` and `.md` |
 
 Each generated JSON has configuration/runtime metadata. The main notebook presents the shared workflow and relevant earlier feature evidence. The categorical notebook remains evidence for assessing categorical inputs. Current development results are not an independent test.
 
-The selected Logistic Regression and Extra Trees remain configured under modeling.selected. The numeric candidate passed temporal margins but failed the conservatively predeclared customer F1 margin; it was not adopted. Search outcomes do not overwrite retained models. Explain the retained-versus-search distinction when presenting scores.
+The selected Logistic Regression and Extra Trees remain configured under modeling.selected. The numeric candidate passed all checks against the 0.35 reference. The deployed model now uses 17 numeric inputs at 0.45. Search outcomes do not overwrite retained models. Explain the retained-versus-search distinction when presenting scores.
 
 ## Historical records
 

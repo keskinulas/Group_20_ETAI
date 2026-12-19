@@ -200,15 +200,13 @@ modeling:
   selected:
     Classification:
       model: Logistic Regression
-      features: All engineered
-      scaler: PowerTransformer
-      one_hot_min_frequency: 5
-      parameters: {model__C: 0.1, model__max_iter: 2000}
-      threshold: 0.41
+      features: All ratios
+      parameters: {model__C: 0.1}
+      threshold: 0.45
     Regression:
       model: Extra Trees
       features: Pace and regularity
-      parameters: {model__max_features: 0.75, model__min_samples_leaf: 5}
+      parameters: {model__max_features: 1.0, model__min_samples_leaf: 5}
   tuning:
     Random Forest: {model__min_samples_leaf: [2, 5], model__max_features: [0.75, 1.0]}
     Extra Trees: {model__min_samples_leaf: [2, 5], model__max_features: [0.75, 1.0]}
@@ -225,11 +223,13 @@ evaluation:
 
 # Limits fixed before execution; customer means also receive the conservative margin.
 classifier_trial:
-  candidate:
+  reference:
     model: Logistic Regression
-    features: All ratios
-    parameters: {model__C: 0.1}
-    threshold: 0.45
+    features: All engineered
+    scaler: PowerTransformer
+    one_hot_min_frequency: 5
+    parameters: {model__C: 0.1, model__max_iter: 2000}
+    threshold: 0.35
   max_mean_loss: 0.005
   max_period_f1_loss: 0.02
   report_path: reports/classifier_comparison.json

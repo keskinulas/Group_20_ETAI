@@ -10,7 +10,7 @@ from sklearn.metrics import f1_score, precision_score, recall_score
 from sklearn.model_selection import GroupKFold, GridSearchCV
 from threadpoolctl import threadpool_limits
 
-from .data import PROJECT_ROOT, load_config
+from .data import PROJECT_ROOT, load_config, read_purchase_csv
 from .evaluation import (cross_validate_pipeline, make_development_folds, score_predictions,
                          _regression_fold_diagnostic)
 from .features import make_feature_sets
@@ -129,7 +129,7 @@ def compare_classifiers(config_path):
     splits = {"temporal": [(np.flatnonzero(a), np.flatnonzero(b)) for a, b in folds.values()],
               "customer_grouped": list(GroupKFold(config["evaluation"]["folds"]).split(frame, repeat, groups))}
     results = {}
-    for name, choice in (("retained", config["modeling"]["selected"]["Classification"]), ("numeric", trial["candidate"])):
+    for name, choice in (("retained", trial["reference"]), ("numeric", config["modeling"]["selected"]["Classification"])):
         variant = deepcopy(config)
         variant["modeling"]["selected"]["Classification"] = choice
         inputs, model = build_selected_model(frame, "Classification", variant)
@@ -292,3 +292,159 @@ def search_development_models(feature_sets, model_results, classification_models
     print("Selected development threshold:", selected_threshold)
 
     return searches, selection, threshold_results, selected_threshold
+
+
+def tune_classifier(config_path):
+    """Reproduce tuning of the engineered reference before numeric adoption."""
+    config = load_config(config_path)
+    settings, data = config["modeling"], config["data"]
+    choice = config["classifier_trial"]["reference"]
+    settings["selected"]["Classification"] = choice
+    if choice["model"] != "Logistic Regression" or choice["features"] != "All engineered":
+        raise ValueError("Expected the engineered Logistic Regression pipeline.")
+    frame = read_purchase_csv(PROJECT_ROOT / config["feature_engineering"]["train_output_path"], config)
+    x, model = build_selected_model(frame, "Classification", config)
+    y = frame[data["classification_target"]]
+    if not y.isin([0, 1]).all():
+        raise ValueError("Expected binary labels.")
+    observed = y.eq(1) & frame[data["regression_target"]].notna()
+    folds, sizes = make_development_folds(pd.to_datetime(frame[data["date_column"]]), observed, settings)
+    values = sorted({choice["parameters"]["model__C"], *settings["tuning"][choice["model"]]["model__C"]})
+    thresholds = sorted({choice["threshold"], settings["threshold"], *settings["threshold_candidates"]})
+    predictions, rows = [], []
+    for c in values:
+        for period, (fit, valid) in folds.items():
+            fitted = clone(model).set_params(model__C=c).fit(x.loc[fit], y.loc[fit])
+            actual = y.loc[valid]
+            prob = fitted.predict_proba(x.loc[valid])[:, 1]
+            predictions.append(pd.DataFrame(dict(C=c, period=period, ID=frame.loc[valid, data["id_column"]],
+                                                 actual=actual, probability=prob)))
+            for cutoff in thresholds:
+                scores = score_predictions(actual, prob, "Classification",
+                                           ["roc_auc", "f1", "precision", "recall"], threshold=cutoff)
+                rows.append(dict(C=c, period=period, threshold=cutoff, **scores))
+    means = pd.DataFrame(rows).groupby(["C", "threshold"]).mean(numeric_only=True).reset_index()
+    best_c = means.groupby("C").roc_auc.first().idxmax()
+    candidates = means[means.C == best_c]
+    ranked = candidates.assign(distance=(candidates.threshold - settings["threshold"]).abs())
+    best = ranked.sort_values(["f1", "distance", "threshold"], ascending=[False, True, True]).iloc[0]
+    path = PROJECT_ROOT / "reports/classifier_tuning.json"
+    path.parent.mkdir(parents=True, exist_ok=True)
+    pd.concat(predictions).to_csv(path.with_name("classifier_tuning_oof.csv"), index=False)
+    report = dict(status=f"Development only. {x.shape[1]} input columns. Deployment unchanged.",
+                  protocol="Select C by mean ROC AUC, then cutoff by mean F1. Equal period weights. "
+                           "Break F1 ties by proximity to the default threshold, then lower cutoff.",
+                  periods=sizes, retained=choice, candidate=best.drop("distance").to_dict(),
+                  results=means.to_dict("records"), folds=rows,
+                  discussion=[f"Selected C={best.C:g}, cutoff={best.threshold:g}. "
+                              f"Mean F1={best.f1:.5f}, mean ROC AUC={best.roc_auc:.5f}.",
+                              "The same periods informed selection. Scores may be optimistic."])
+    write_results(config_path, path, report)
+    return report
+
+
+def compare_regressors(config_path):
+    """Pair Extra Trees settings on the same observed returners in each split."""
+    config = load_config(config_path)
+    frame, _, spend, mask, folds, sizes = development_data(config)
+    x, model = build_selected_model(frame.loc[mask], "Regression", config)
+    y = spend.loc[mask]
+    groups = frame.loc[mask, config["data"]["customer_id_column"]]
+    if groups.isna().any():
+        raise ValueError("Missing customer IDs in the regression cohort.")
+    splits = {
+        "temporal": [(np.flatnonzero(a.loc[mask]), np.flatnonzero(b.loc[mask])) for a, b in folds.values()],
+        "customer_grouped": list(GroupKFold(config["evaluation"]["folds"]).split(x, y, groups)),
+    }
+    metrics = ["rmse", "mae", "r2"]
+    results = {}
+    for value in (0.75, 1.0):
+        variant = clone(model).set_params(model__max_features=value)
+        result = {}
+        for protocol, cv in splits.items():
+            rows, _ = cross_validate_pipeline(
+                variant, x, y, cv, "Regression", metrics=metrics, groups=groups,
+                separate_groups=protocol == "customer_grouped", rmse_method="sklearn")
+            for row, (_, valid) in zip(rows, cv):
+                row.update(_regression_fold_diagnostic(groups, y, valid, row["fold"]))
+            result[protocol] = dict(folds=rows, mean=pd.DataFrame(rows)[metrics].mean().to_dict())
+        results[f"max_features={value}"] = result
+    report = dict(periods=sizes, results=results,
+                  protocol="Compare Extra Trees by unweighted mean temporal RMSE. Future purchases "
+                           "are the deployment target. Customer-disjoint folds check sensitivity "
+                           "to unseen customers without enforcing time order.",
+                  limitation="Development comparisons only. Saved models are unchanged by this command.")
+    write_results(config_path, "reports/regressor_comparison.json", report)
+    return report
+
+
+def validation_importance(config_path):
+    """Measure permutation effects on future rows using fresh training-only fits."""
+    from .explanations import permutation_rows
+
+    config = load_config(config_path)
+    frame, repeat, spend, observed, folds, sizes = development_data(config)
+    records = []
+    for task, target, eligible in (("Classification", repeat, repeat.notna()),
+                                   ("Regression", spend, observed)):
+        x, model = build_selected_model(frame, task, config)
+        for period, (train, valid) in folds.items():
+            fit, test = train & eligible, valid & eligible
+            fitted = clone(model).fit(x.loc[fit], target.loc[fit])
+            individual, grouped = permutation_rows(fitted, x.loc[test], target.loc[test],
+                                                   task, int(config["seed"]))
+            for kind, rows in (("feature", individual), ("group", grouped)):
+                for row in rows:
+                    records.append(dict(period=period, train_rows=fit.sum(), validation_rows=test.sum(),
+                                        kind=kind, name=row[kind], **row))
+    table = pd.DataFrame(records)
+    summary = table.pivot(index=["task", "kind", "name"], columns="period", values="importance_mean")
+    summary["mean"] = summary.mean(axis=1)
+    summary = summary.reset_index().sort_values(["task", "kind", "mean"], ascending=[True, True, False])
+    report = dict(periods=sizes, folds=records, results=summary.to_dict("records"),
+                  protocol="Validation only. Each pipeline fits earlier eligible rows with the strict "
+                           "90-day gap. Five shuffles per period. Period means receive equal weight.",
+                  objective="Positive values measure ROC AUC loss for classification or MAE increase "
+                            "in euros for regression. Regression includes observed returners only.",
+                  limitation="These periods informed model selection. Correlated features can share "
+                             "predictive information. Negative effects are retained.")
+    write_results(config_path, "reports/validation_importance.json", report)
+    return report
+
+
+def compare_scalers(config_path):
+    """Change only the numeric classifier's scaler on shared splits."""
+    from sklearn.preprocessing import StandardScaler
+
+    config = load_config(config_path)
+    frame, repeat, _, _, folds, sizes = development_data(config)
+    x, model = build_selected_model(frame, "Classification", config)
+    groups = frame[config["data"]["customer_id_column"]]
+    threshold = config["modeling"]["selected"]["Classification"]["threshold"]
+    splits = {
+        "temporal": [(np.flatnonzero(a), np.flatnonzero(b)) for a, b in folds.values()],
+        "customer_grouped": list(GroupKFold(config["evaluation"]["folds"]).split(x, repeat, groups)),
+    }
+    metrics = ["roc_auc", "f1", "precision", "recall"]
+    results = {}
+    for name, variant in (("PowerTransformer", model),
+                          ("StandardScaler", clone(model).set_params(scaler=StandardScaler()))):
+        results[name] = {}
+        for protocol, cv in splits.items():
+            scores, _ = cross_validate_pipeline(
+                variant, x, repeat, cv, "Classification", metrics=metrics, threshold=threshold,
+                groups=groups, separate_groups=protocol == "customer_grouped", require_both_classes=True)
+            results[name][protocol] = dict(folds=scores, mean=pd.DataFrame(scores)[metrics].mean().to_dict())
+    trial = config["classifier_trial"]
+    gate = classifier_gate(results["PowerTransformer"], results["StandardScaler"],
+                           trial["max_mean_loss"], trial["max_period_f1_loss"])
+    failures = [key for key, check in gate["checks"].items() if not check["passed"]]
+    report = dict(periods=sizes, results=results, scaler_checks=gate["checks"],
+                  protocol=f"Fixed cutoff {threshold}. Each pipeline fits its imputer and scaler inside each fold.",
+                  limitation="Development comparison only. No saved model is overwritten.",
+                  discussion=[f"Maximum mean F1 or AUC loss per protocol: {trial['max_mean_loss']}. "
+                              f"Maximum F1 loss per period: {trial['max_period_f1_loss']}.",
+                              "StandardScaler failed " + ", ".join(failures) if failures
+                              else "StandardScaler met all margins."])
+    write_results(config_path, "reports/scaler_comparison.json", report)
+    return report

@@ -91,7 +91,8 @@ class SavedPredictionIntegrationTests(unittest.TestCase):
         self.assertAlmostEqual(single["repeat_purchase_probability"], probabilities[0], places=12)
         np.testing.assert_allclose(expected.expected_spend_next_90d,
                                    expected.repeat_purchase_probability * expected.spend_next_90d_if_returning)
-        self.assertEqual(classifier["threshold"], .41)
+        self.assertEqual(classifier["threshold"], config["modeling"]["selected"]["Classification"]["threshold"])
+        np.testing.assert_array_equal(submission.repeat_purchase_90d, decisions.astype(int))
         self.assertEqual(regressor["selected_model"], config["modeling"]["selected"]["Regression"])
 
     def test_saved_artifacts_reject_changed_scientific_configuration(self):

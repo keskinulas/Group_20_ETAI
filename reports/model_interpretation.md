@@ -1,6 +1,12 @@
 # Selected-model interpretation and evaluation limits
 
+> Historical examples below use 0.41. The deployed numeric classifier uses a 0.45 threshold. Its 17 inputs and three fitted missingness indicators produce 20 transformed terms. SHAP explains these terms in log-odds after median imputation and Yeo-Johnson scaling. The earlier categorical explanations below describe a previous model.
+
 ## Running the explanations
+
+Both models group `has_gap_history` under `customer_history` for grouped
+permutation importance. It indicates whether the customer's previous purchase
+intervals have a recorded mean. Individual SHAP contributions are unchanged.
 
 Train the retained models and then generate global and individual explanation
 files:

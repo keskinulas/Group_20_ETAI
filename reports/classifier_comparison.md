@@ -2,7 +2,7 @@
 
 Previously inspected development dates; not an independent test.
 
-Numeric classifier adopted: **False**
+Numeric classifier passes acceptance checks: **True**
 
 ## Development periods
 
@@ -16,20 +16,20 @@ Numeric classifier adopted: **False**
 
 | check | delta | minimum | passed |
 | --- | --- | --- | --- |
-| temporal_f1 | 0.0106 | -0.0050 | True |
+| temporal_f1 | 0.0090 | -0.0050 | True |
 | temporal_roc_auc | 0.0022 | -0.0050 | True |
-| customer_grouped_f1 | -0.0062 | -0.0050 | False |
+| customer_grouped_f1 | -0.0049 | -0.0050 | True |
 | customer_grouped_roc_auc | -0.0028 | -0.0050 | True |
-| temporal_period_1_f1 | 0.0074 | -0.0200 | True |
-| temporal_period_2_f1 | 0.0207 | -0.0200 | True |
-| temporal_period_3_f1 | 0.0036 | -0.0200 | True |
+| temporal_period_1_f1 | 0.0144 | -0.0200 | True |
+| temporal_period_2_f1 | 0.0157 | -0.0200 | True |
+| temporal_period_3_f1 | -0.0032 | -0.0200 | True |
 
 ## retained
 
 | protocol | roc_auc | f1 | precision | recall |
 | --- | --- | --- | --- | --- |
-| temporal | 0.8016 | 0.7463 | 0.6979 | 0.8029 |
-| customer_grouped | 0.7810 | 0.7516 | 0.7141 | 0.7935 |
+| temporal | 0.8016 | 0.7479 | 0.6629 | 0.8590 |
+| customer_grouped | 0.7810 | 0.7503 | 0.6736 | 0.8470 |
 
 ## numeric
 

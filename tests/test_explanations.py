@@ -16,6 +16,13 @@ SHAP_AVAILABLE = find_spec("shap") is not None
 
 
 class ExplanationTests(unittest.TestCase):
+    def test_gap_history_is_grouped_with_prior_purchases_only(self):
+        groups = feature_groups(["Total a Pagar", "prior_purchase_count", "has_gap_history"])
+        self.assertEqual(groups, {
+            "current_order": ["Total a Pagar"],
+            "customer_history": ["prior_purchase_count", "has_gap_history"],
+        })
+
     def test_calendar_encodings_and_legacy_names_share_the_calendar_group(self):
         calendar = ["month_sin", "month_cos", "dow_sin", "dow_cos",
                     "purchase_month", "purchase_dayofweek", "purchase_quarter"]
@@ -67,3 +74,50 @@ class ExplanationTests(unittest.TestCase):
         self.assertEqual(len(result["all_features"]), 2)
         total = result["base_value"] + sum(r["shap_value"] for r in result["all_features"])
         self.assertAlmostEqual(total, result["prediction"])
+
+    @unittest.skipUnless(SHAP_AVAILABLE, "shap is not installed")
+    def test_numeric_classifier_explains_missing_indicator_and_probability(self):
+        from sklearn.preprocessing import PowerTransformer
+        x = pd.DataFrame({"n": [1., np.nan, 3., 4., 5., 6.]})
+        model = Pipeline([("imputer", SimpleImputer(strategy="median", add_indicator=True)),
+                          ("scaler", PowerTransformer()), ("model", LogisticRegression())])
+        model.fit(x, [0, 1, 0, 1, 1, 0])
+        result = local_shap(model, "Classification", x, x.iloc[[1]], 42)
+        self.assertEqual({v["feature"] for v in result["all_features"]}, {"n", "missingindicator_n"})
+        total = result["base_value"] + sum(v["shap_value"] for v in result["all_features"])
+        self.assertAlmostEqual(1 / (1 + np.exp(-total)), result["prediction"])
+
+
+class ValidationImportanceTests(unittest.TestCase):
+    def test_permutation_only_sees_future_eligible_rows(self):
+        from unittest.mock import patch
+        from src.experiments import development_data, validation_importance
+        from src.data import PROJECT_ROOT, load_config
+
+        path = PROJECT_ROOT / "config.yaml"
+        config = load_config(path)
+        frame, _, _, observed, folds, _ = development_data(config)
+        dates = pd.to_datetime(frame[config["data"]["date_column"]])
+        calls = []
+
+        class RecordingModel:
+            def fit(self, x, y):
+                self.training = x.index
+                return self
+
+        def measure(model, inputs, y, task, seed):
+            train, valid = folds[list(folds)[len(calls) % len(folds)]]
+            eligible = observed if task == "Regression" else pd.Series(True, index=frame.index)
+            self.assertTrue(model.training.equals(frame.index[train & eligible]))
+            self.assertTrue(inputs.index.equals(frame.index[valid & eligible]))
+            self.assertTrue(y.index.equals(inputs.index))
+            self.assertLess(dates.loc[model.training].max() + pd.Timedelta(days=90),
+                            dates.loc[inputs.index].min())
+            calls.append(model)
+            return [dict(task=task, feature="sample", importance_mean=1.)], []
+
+        with patch("src.experiments.clone", side_effect=lambda _: RecordingModel()), \
+             patch("src.explanations.permutation_rows", side_effect=measure), \
+             patch("src.experiments.write_results"):
+            validation_importance(path)
+        self.assertEqual(len(set(calls)), 2 * len(folds))

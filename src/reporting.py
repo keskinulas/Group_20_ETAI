@@ -90,7 +90,7 @@ def write_results(config_path, output_path, report):
     if "retained_development_metrics" in report:
         tables["Retained models"] = [dict(task=task, **value["mean"]) for task, value in report["retained_development_metrics"].items()]
     if "checks" in report:
-        lines.extend([f"Numeric classifier adopted: **{report['adopt_numeric']}**", ""])
+        lines.extend([f"Numeric classifier passes acceptance checks: **{report['adopt_numeric']}**", ""])
         tables["Adoption checks"] = [dict(check=name, **value) for name, value in report["checks"].items()]
     results = report.get("results", [])
     if isinstance(results, list):

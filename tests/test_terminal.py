@@ -16,31 +16,37 @@ class TerminalPredictionTests(unittest.TestCase):
         inputs, model = build_selected_model(frame, "Regression", config)
         self.assertEqual(config["modeling"]["selected"]["Regression"], {
             "model": "Extra Trees", "features": "Pace and regularity",
-            "parameters": {"model__max_features": .75, "model__min_samples_leaf": 5}})
+            "parameters": {"model__max_features": 1.0, "model__min_samples_leaf": 5}})
         self.assertEqual(list(inputs), config["modeling"]["baseline_features"] +
                          ["relative_gap_variability", "prior_spend_per_tenure_day", "has_gap_history"])
         parameters = model.get_params()
         self.assertEqual(parameters["model__n_estimators"], 100)
         self.assertEqual(parameters["model__random_state"], 42)
         self.assertEqual(parameters["model__min_samples_leaf"], 5)
-        self.assertEqual(parameters["model__max_features"], .75)
+        self.assertEqual(parameters["model__max_features"], 1.0)
 
     def test_selected_model_inputs_exclude_identity_and_dates(self) -> None:
         config = load_config(PROJECT_ROOT / "config.yaml")
-        purchases = pd.DataFrame(
-            {
-                "customer_id": ["a", "b"],
-                "purchase_date": pd.to_datetime(["2024-01-01", "2024-02-01"]),
-                "spend_90d": [10.0, 20.0],
-                "commercial_region": ["north", "south"],
-                "municipality": ["A", "B"],
-            }
-        )
-
+        purchases = pd.read_csv(PROJECT_ROOT / config["cleaning"]["train_output_path"], nrows=4)
         inputs, _ = build_selected_model(purchases, "Classification", config)
-
+        self.assertEqual(inputs.shape[1], 17)
+        self.assertTrue(inputs.select_dtypes(exclude="number").empty)
+        self.assertNotIn("repeat_purchase_90d", inputs)
+        self.assertNotIn("spend_next_90d", inputs)
         self.assertNotIn("customer_id", inputs.columns)
         self.assertNotIn("purchase_date", inputs.columns)
+
+    def test_numeric_models_do_not_depend_on_customer_geography(self):
+        config = load_config(PROJECT_ROOT / "config.yaml")
+        frame = pd.read_csv(PROJECT_ROOT / config["cleaning"]["train_output_path"], nrows=20)
+        columns = config["cleaning"]["customer_geographic_columns"]
+        plain = frame.drop(columns=columns, errors="ignore")
+        enriched = plain.assign(**{col: "example" for col in columns})
+        for task in ("Classification", "Regression"):
+            with self.subTest(task=task):
+                expected, _ = build_selected_model(plain, task, config)
+                actual, _ = build_selected_model(enriched, task, config)
+                pd.testing.assert_frame_equal(actual, expected, check_exact=True)
 
     def test_model_inputs_normalize_nullable_missing_values(self) -> None:
         from unittest.mock import patch

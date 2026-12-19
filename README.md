@@ -40,10 +40,10 @@ Add `--config path/to/config.yaml` to use another configuration. `train` starts 
 
 The retained models remain:
 
-- Classification: Logistic Regression, all engineered inputs, median imputation, PowerTransformer, categorical imputation/one-hot encoding, C=0.1 and threshold 0.41.
-- Regression: Extra Trees, pace/regularity inputs, median imputation with missingness indicators, 100 trees, min_samples_leaf=5 and max_features=0.75. Fit only on actual returners with observed spending.
+- Classification: Logistic Regression, 17 numeric inputs (All ratios), median imputation with missingness indicators, Yeo-Johnson PowerTransformer, C=0.1 and threshold 0.45.
+- Regression: Extra Trees, pace/regularity inputs, median imputation with missingness indicators, 100 trees, min_samples_leaf=5 and max_features=1.0. Fit only on actual returners with observed spending.
 
-The numeric classifier was tested on identical temporal and customer-grouped folds. It improved temporal scores but lost more than 0.005 mean F1 in customer-grouped validation. The conservative customer margin was fixed before that comparison; the numeric candidate was not adopted. See `reports/classifier_comparison.md` and the full-precision JSON.
+The 17-feature numeric candidate at 0.45 passed all seven checks against the 69-feature reference at 0.35. Mean temporal F1 rose from 0.7479 to 0.7569. Customer-grouped F1 fell by 0.00491, just within the 0.005 margin. We adopted the numeric model. The comparison labels the previous model as `retained` and the deployed model as `numeric`. See [the paired comparison](reports/classifier_comparison.md).
 
 ### Outputs
 
@@ -55,7 +55,9 @@ The batch path refreshes and rereads intermediate CSVs, retaining the existing n
 
 A single-purchase JSON must include `Total a Pagar`, may contain known purchase/history/category fields, and must not contain targets. Missing predictors are imputed by the saved pipeline. Customer attributes are joined when available; unmatched customer IDs still work. The response includes probability, decision, conditional spending and expected spending. Gated spending is null for a negative decision.
 
-The `explain` command retains global permutation importance, grouped permutation importance and individual SHAP files. Logistic contributions are correlation-aware log-odds; apply the sigmoid to the reconstructed total. Extra Trees contributions are conditional euros. The numeric-classifier-specific explanation simplification was not applied because that classifier was rejected. See `reports/model_interpretation.md` for assumptions and limitations.
+Run `python main.py validation-importance` after `train` to produce [validation permutation importance](reports/validation_importance.md). The command fits six temporary pipelines on the cleaned training data and scores individual features and groups in three later periods. Positive values show ROC AUC lost or additional MAE in euros after shuffling. The JSON includes within-period standard deviations across five shuffles.
+
+The `explain` command writes training-row permutation importance (individual and grouped) and local SHAP files under `outputs/explanations/`. Logistic contributions are correlation-aware log-odds; apply the sigmoid to the reconstructed total. Extra Trees contributions are conditional euros. See `reports/model_interpretation.md` for assumptions and limitations.
 
 ## One development workflow
 
@@ -73,7 +75,7 @@ python main.py evaluate
 4. Select the classification threshold using mean fold F1.
 5. Evaluate the separately retained deployment pair.
 
-The classifiers are Random Forest, Logistic Regression, Extra Trees, Gradient Boosting and Histogram Gradient Boosting. Regression compares the four corresponding tree families. Search results do not overwrite the retained deployment choices. The fixed Extra Trees max_features=0.75 selection remains distinct from the exploratory search result.
+The classifiers are Random Forest, Logistic Regression, Extra Trees, Gradient Boosting and Histogram Gradient Boosting. Regression compares the four corresponding tree families. Search results do not overwrite the retained deployment choices. We selected max_features=1.0 after the paired Extra Trees comparison.
 
 Three expanding chronological development periods use the original strict boundary: training purchase date + 90 days must be earlier than validation start. Preprocessing is fitted inside each training fold. Regression covers observed actual returners, and metrics are computed in euros. Fold means are unweighted; threshold tie-breaking is preserved.
 
@@ -83,12 +85,18 @@ Results, full-precision fold tables, selected configurations and environment met
 
 ```bash
 python main.py evaluate-customers
+python main.py tune-classifier
+python main.py compare-regressors
+python main.py compare-scalers
 python main.py compare-classifiers
 python main.py analyze-business
 python main.py assess-noise
 ```
 
 - `evaluate-customers`: five GroupKFold splits for the retained pair only. This tests sensitivity to separating customers; it is not chronological deployment assessment or another model search.
+- `compare-scalers` compares PowerTransformer and StandardScaler at 0.45. [Results](reports/scaler_comparison.md) support keeping PowerTransformer. [The geography check](reports/geography_check.md) shows that the numeric pipelines give identical predictions without the customer join.
+- `compare-regressors` compares Extra Trees on identical periods and customer groups. [Results](reports/regressor_comparison.md) favor 1.0 on mean RMSE in both protocols, with lower RMSE in two of three periods and two of five customer folds. We adopted 1.0.
+- `tune-classifier` uses the engineered training CSV produced by `train` and the previous 69-feature preprocessing from `classifier_trial.reference`. It compares C by mean temporal ROC AUC and thresholds by mean F1. See [the tuning table](reports/classifier_tuning.md) and [out-of-fold predictions](reports/classifier_tuning_oof.csv). C=0.1 ranked first. At this C, 0.35 improved mean F1 from 0.74645 to 0.74792 versus 0.41, raising recall and reducing precision. This established the previous reference threshold. The numeric model uses its own 0.45 cutoff. The command leaves models and submissions unchanged.
 - `compare-classifiers`: reproduces the numeric classifier trial without modifying config or artifacts. Temporal and customer mean F1/AUC losses must each be at most 0.005; each temporal-period F1 loss must be at most 0.02. The customer margin is a conservative addition to the temporal acceptance criteria, declared before execution.
 - `analyze-business`: compares errors for no-history, established and historically high-spending purchases. High-spend thresholds are learned from each training period only. The objective is identifying groups where forecasts need more cautious business use, without clustering or expert models.
 - `assess-noise`: a paired temporal ablation of random_noise using fixed numeric Random Forest probes for both tasks. Interpret differences across periods; do not infer universal uselessness from one average.

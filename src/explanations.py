@@ -19,6 +19,8 @@ def feature_groups(columns):
         elif col in ("purchase_month", "purchase_dayofweek", "purchase_quarter",
                      "month_sin", "month_cos", "dow_sin", "dow_cos"):
             group = "calendar"
+        elif col == "has_gap_history":
+            group = "customer_history"
         elif col.startswith(("prior_", "historical_", "days_since_", "customer_tenure",
                              "relative_", "reorder_", "purchase_count_per_", "spend_per_",
                              "liquido_vs_", "payable_vs_")):
@@ -74,9 +76,15 @@ def local_shap(model, task, background, row, seed):
 
     estimator = model.named_steps["model"]
     if task == "Classification":
-        pre = model.named_steps["preprocessor"]
-        names, history, coef = _linear_inputs(pre, estimator, background)
-        _, values, _ = _linear_inputs(pre, estimator, row)
+        if "preprocessor" in model.named_steps:
+            pre = model.named_steps["preprocessor"]
+            names, history, coef = _linear_inputs(pre, estimator, background)
+            _, values, _ = _linear_inputs(pre, estimator, row)
+        else:
+            pre = model[:-1]
+            names = pre.get_feature_names_out()
+            history, values = pre.transform(background), pre.transform(row)
+            coef = estimator.coef_[0]
         state = np.random.get_state()
         try:
             np.random.seed(seed)
@@ -105,6 +113,22 @@ def local_shap(model, task, background, row, seed):
     rows.sort(key=lambda r: abs(r["shap_value"]), reverse=True)
     return dict(method=type(explainer).__name__, prediction=prediction, scale=scale,
                 base_value=base, explained_output=output, top_features=rows[:20], all_features=rows)
+
+
+def permutation_rows(model, inputs, y, task, seed):
+    """Use the same scorers and five permutations for training and validation."""
+    scoring = "roc_auc" if task == "Classification" else "neg_mean_absolute_error"
+    importance = permutation_importance(model, inputs, y, scoring=scoring, n_repeats=5,
+                                        random_state=seed, n_jobs=1)
+    metric = "roc_auc" if task == "Classification" else "negative_mae"
+    individual = [
+        dict(task=task, feature=name, importance_mean=float(mean),
+             importance_std=float(std), importance_metric=metric)
+        for name, mean, std in zip(inputs.columns, importance.importances_mean,
+                                   importance.importances_std, strict=True)
+    ]
+    grouped = [dict(task=task, **row) for row in grouped_importance(model, inputs, y, scoring, seed)]
+    return individual, grouped
 
 
 def explain_fitted_models(classifier, regressor, train, purchase, config, model_inputs, target_values):
@@ -137,39 +161,11 @@ def explain_fitted_models(classifier, regressor, train, purchase, config, model_
         inputs = inputs.loc[valid]
         local_inputs = model_inputs(purchase, artifact)
         model = artifact["pipeline"]
-        importance = permutation_importance(
-            model,
-            inputs,
-            y,
-            scoring="roc_auc" if task == "Classification" else "neg_mean_absolute_error",
-            n_repeats=5,
-            random_state=int(config["seed"]),
-            n_jobs=1,
-        )
-        metric = "roc_auc" if task == "Classification" else "negative_mae"
-        global_rows.extend(
-            {
-                "task": task,
-                "feature": feature,
-                "importance_mean": float(mean),
-                "importance_std": float(std),
-                "importance_metric": metric,
-            }
-            for feature, mean, std in zip(
-                inputs.columns,
-                importance.importances_mean,
-                importance.importances_std,
-            )
-        )
-
+        individual, grouped = permutation_rows(model, inputs, y, task, int(config["seed"]))
+        global_rows.extend(individual)
+        grouped_rows.extend(grouped)
         local_explanations["models"][task] = local_shap(
             model, task, inputs, local_inputs, int(config["seed"])
-        )
-        scoring = "roc_auc" if task == "Classification" else "neg_mean_absolute_error"
-        grouped_rows.extend(
-            dict(task=task, **row) for row in grouped_importance(
-                model, inputs, y, scoring, int(config["seed"])
-            )
         )
 
     return global_rows, grouped_rows, local_explanations
