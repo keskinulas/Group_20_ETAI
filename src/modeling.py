@@ -1,6 +1,5 @@
 """Purchase features and model candidates shared by the modeling notebook."""
 
-import pandas as pd
 from sklearn.ensemble import (
     ExtraTreesClassifier, ExtraTreesRegressor,
     GradientBoostingClassifier, GradientBoostingRegressor,
@@ -10,60 +9,93 @@ from sklearn.ensemble import (
 from sklearn.impute import SimpleImputer
 from sklearn.linear_model import LogisticRegression
 from sklearn.pipeline import Pipeline
+from sklearn.pipeline import make_pipeline as chain_pipeline
 from sklearn.preprocessing import PowerTransformer
 
-from .evaluation import _make_pipeline
-from .features import engineer_features, EXCLUDED_FEATURE_COLUMNS
+from .features import build_selected_features, core_ratio_features, make_feature_sets
+from sklearn.base import BaseEstimator, TransformerMixin
+from sklearn.compose import ColumnTransformer
+from sklearn.preprocessing import (FunctionTransformer, OneHotEncoder, QuantileTransformer, RobustScaler, StandardScaler)
+import numpy as np
 
 
-def core_ratio_features(purchases):
-    """The row-wise ratios and pace indicators investigated in baseline_models.ipynb."""
-    prior_count = purchases["prior_purchase_count"]
-    prior_spend = purchases["prior_total_spend"]
-    net_total = purchases["Total Liquido"]
-    mean_gap = purchases["prior_mean_gap_days"]
-    std_gap = purchases["prior_std_gap_days"]
-    groups = {
-        "Frequency trend": {
-            "purchase_count_90d_to_365d": purchases["purchase_count_90d"] / purchases["purchase_count_365d"].clip(lower=1),
-            "purchase_count_365d_to_prior": purchases["purchase_count_365d"] / prior_count.clip(lower=1),
-        },
-        "Spending trend": {
-            "spend_90d_to_180d": purchases["spend_90d"] / purchases["spend_180d"].clip(lower=1),
-            "spend_180d_to_prior": purchases["spend_180d"] / prior_spend.clip(lower=1),
-        },
-        "Order value and basket": {
-            "prior_spend_per_purchase": prior_spend / prior_count.clip(lower=1),
-            "current_total_per_detail": purchases["Total a Pagar"] / purchases["N_ Detalhes"].clip(lower=1),
-        },
-        "Discounts and tax or fees": {
-            "net_to_gross_total": net_total / purchases["Total Bruto"].clip(lower=1),
-            "payable_to_net_total": purchases["Total a Pagar"] / net_total.clip(lower=1),
-        },
-        "Pace and regularity": {
-            "relative_gap_variability": std_gap.where(std_gap.ge(0)) / mean_gap.where(mean_gap.ge(0)).clip(lower=1),
-            "prior_spend_per_tenure_day": prior_spend / purchases["customer_tenure_days"].clip(lower=1),
-            "has_gap_history": mean_gap.notna().astype("int8"),
-        },
-    }
-    return {name: pd.DataFrame(values, index=purchases.index) for name, values in groups.items()}
+def make_numeric_scaler(name: str, seed: int) -> TransformerMixin:
+    if name == "RobustScaler":
+        return RobustScaler(quantile_range=(25.0, 75.0))
+    if name == "PowerTransformer":
+        return PowerTransformer(method="yeo-johnson", standardize=True)
+    if name == "QuantileTransformer":
+        return QuantileTransformer(
+            n_quantiles=500,
+            output_distribution="normal",
+            random_state=seed,
+        )
+    if name == "Arcsinh + StandardScaler":
+        return Pipeline(
+            [
+                ("arcsinh", FunctionTransformer(np.arcsinh)),
+                ("standard_scaler", StandardScaler()),
+            ]
+        )
+    if name == "StandardScaler":
+        return StandardScaler()
+    raise ValueError(f"Unknown numeric scaler: {name}")
 
 
-def make_feature_sets(purchases, config):
-    """Build the three notebook feature views without learning from other rows."""
-    baseline = purchases[config["modeling"]["baseline_features"]].copy()
-    column = "days_since_previous_purchase"
-    baseline[column] = baseline[column].where(baseline[column].ge(0))
-    groups = core_ratio_features(purchases)
-    return {
-        "Baseline": baseline,
-        "All ratios": pd.concat([baseline, *groups.values()], axis=1),
-        "Pace and regularity": pd.concat([baseline, groups["Pace and regularity"]], axis=1),
-    }
+def make_pipeline(
+    numeric_columns: list[str],
+    categorical_columns: list[str],
+    min_frequency: int,
+    estimator: BaseEstimator,
+    *,
+    numeric_scaler: str,
+    seed: int,
+    dense_one_hot: bool = True,
+) -> Pipeline:
+    transformers = []
+    if numeric_columns:
+        numeric_transformer = Pipeline(
+            [
+                ("imputer", SimpleImputer(strategy="median")),
+                ("scaler", make_numeric_scaler(numeric_scaler, seed)),
+            ]
+        )
+        transformers.append(
+            ("num", numeric_transformer, numeric_columns)
+        )
+    if categorical_columns:
+        transformers.append(
+            (
+                "cat",
+                Pipeline(
+                    [
+                        ("imputer", SimpleImputer(strategy="most_frequent")),
+                        (
+                            "encoder",
+                            OneHotEncoder(
+                                handle_unknown="ignore",
+                                min_frequency=min_frequency,
+                                sparse_output=not dense_one_hot,
+                            ),
+                        ),
+                    ]
+                ),
+                categorical_columns,
+            )
+        )
+    if not transformers:
+        raise ValueError("No numeric or categorical predictors were found.")
+
+    return Pipeline(
+        [
+            ("preprocessor", ColumnTransformer(transformers=transformers)),
+            ("model", estimator),
+        ]
+    )
 
 
-def make_models(task, config):
-    """Build the notebook's five classifiers or four regressors from configuration."""
+def make_model(task, name, config):
+    """Construct one candidate, preserving the original pipeline step names."""
     settings = config["modeling"]
     classes = {
         "Classification": {
@@ -80,29 +112,30 @@ def make_models(task, config):
             "Histogram Gradient Boosting": HistGradientBoostingRegressor,
         },
     }
-    models = {}
-    for name in settings["candidates"][task]:
-        params = dict(settings["parameters"].get(name, {}))
-        estimator = classes[task][name](random_state=config["seed"], **params)
-        steps = []
-        if name != "Histogram Gradient Boosting":
-            steps.append(("imputer", SimpleImputer(strategy="median", add_indicator=True)))
-        if name == "Logistic Regression":
-            steps.append(("scaler", PowerTransformer(method="yeo-johnson")))
-        models[name] = Pipeline([*steps, ("model", estimator)])
-    return models
+    estimator = classes[task][name](random_state=config["seed"], **settings["parameters"].get(name, {}))
+    steps = []
+    if name != "Histogram Gradient Boosting":
+        steps.append(("imputer", SimpleImputer(strategy="median", add_indicator=True)))
+    if name == "Logistic Regression":
+        steps.append(("scaler", PowerTransformer(method="yeo-johnson")))
+    return Pipeline([*steps, ("model", estimator)])
+
+
+def make_models(task, config):
+    """The five-classifier/four-regressor comparison remains available."""
+    return {name: make_model(task, name, config) for name in config["modeling"]["candidates"][task]}
 
 
 def build_selected_model(purchases, task, config):
     """Return the configured feature matrix and unfitted selected pipeline."""
     choice = config["modeling"]["selected"][task]
+    inputs = build_selected_features(purchases, task, config)
     if choice["features"] == "All engineered":
         if task != "Classification" or choice["model"] != "Logistic Regression":
             raise ValueError("The engineered selection is configured for Logistic Regression.")
-        inputs = engineer_features(purchases).drop(columns=EXCLUDED_FEATURE_COLUMNS, errors="ignore")
         numeric = inputs.select_dtypes(include="number").columns.tolist()
         categorical = [column for column in inputs if column not in numeric]
-        model = _make_pipeline(
+        model = make_pipeline(
             numeric,
             categorical,
             choice["one_hot_min_frequency"],
@@ -111,6 +144,18 @@ def build_selected_model(purchases, task, config):
             seed=config["seed"],
         )
     else:
-        inputs = make_feature_sets(purchases, config)[choice["features"]]
-        model = make_models(task, config)[choice["model"]]
+        model = make_model(task, choice["model"], config)
     return inputs, model.set_params(**choice["parameters"])
+
+
+# Preserve imports used by earlier external scripts; production uses the public builders.
+def make_categorical_pipeline(estimator, numeric_features, categorical_features):
+    """Preserve the categorical ablation's indicator imputation and absence of scaling."""
+    transformers = [("numeric", SimpleImputer(strategy="median", add_indicator=True), numeric_features)]
+    if categorical_features:
+        transformers.append(("categorical", OneHotEncoder(handle_unknown="ignore"), categorical_features))
+    return chain_pipeline(ColumnTransformer(transformers, sparse_threshold=0), estimator)
+
+
+_make_pipeline = make_pipeline
+_make_numeric_scaler = make_numeric_scaler

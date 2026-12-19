@@ -9,19 +9,13 @@ from typing import Any
 import joblib
 import numpy as np
 import pandas as pd
-from sklearn.inspection import permutation_importance
 import sklearn
-import yaml
 
-from .data import PROJECT_ROOT, clean_csv_files
-from .explanations import grouped_importance, local_shap
-from .features import engineer_feature_csvs
+from .data import (PROJECT_ROOT, clean_csv_files, engineer_feature_csvs, load_config,
+                   load_customers, prepare_purchases, read_purchase_csv)
+from .explanations import explain_fitted_models
 from .modeling import build_selected_model
-from .preprocessing import (
-    clean_dataset,
-    merge_with_clientes,
-    preprocess_customer_dataset,
-)
+from .features import build_selected_features
 
 
 ARTIFACT_VERSION = 1
@@ -42,14 +36,6 @@ BASELINE_SOURCE_COLUMNS = (
 )
 
 
-def load_config(config_path: Path) -> dict[str, Any]:
-    with config_path.open(encoding="utf-8") as config_file:
-        config = yaml.safe_load(config_file)
-    if not isinstance(config, dict):
-        raise ValueError(f"Configuration must be a YAML mapping: {config_path}")
-    return config
-
-
 def _configured_path(config: dict[str, Any], key: str, default: str) -> Path:
     return PROJECT_ROOT / config.get("outputs", {}).get(key, default)
 
@@ -60,19 +46,7 @@ def _artifact_path(config: dict[str, Any], task: str) -> Path:
     return _configured_path(config, key, f"models/{filename}")
 
 
-def _read_feature_file(path: Path, config: dict[str, Any]) -> pd.DataFrame:
-    data = config["data"]
-    id_types = {
-        column: "string"
-        for column in (data["id_column"], data["customer_id_column"])
-    }
-    return pd.read_csv(
-        path,
-        dtype=id_types,
-        keep_default_na=False,
-        na_values=[""],
-    )
-
+_read_feature_file = read_purchase_csv
 
 def _prepare_csvs(config_path: Path, config: dict[str, Any]) -> tuple[pd.DataFrame, pd.DataFrame]:
     clean_csv_files(config_path)
@@ -216,7 +190,7 @@ def _load_artifact(config: dict[str, Any], task: str) -> dict[str, Any]:
 
 
 def _model_inputs(frame: pd.DataFrame, artifact: dict[str, Any]) -> pd.DataFrame:
-    inputs, _ = build_selected_model(
+    inputs = build_selected_features(
         frame,
         artifact["task"],
         artifact["project_config"],
@@ -355,44 +329,14 @@ def _read_single_purchase(input_path: Path, config: dict[str, Any]) -> pd.DataFr
     required_sources.update(BASELINE_SOURCE_COLUMNS)
     for column in required_sources - set(frame.columns):
         frame[column] = pd.NA
-    cleaning = config["cleaning"]
-    frame = clean_dataset(frame, cleaning)
-
-    customers_path = (
-        PROJECT_ROOT / data["customers_path"]
-        if data.get("customers_path")
-        else None
-    )
     customer_id_column = data["customer_id_column"]
-    if (
-        customers_path is not None
-        and customers_path.exists()
-        and customer_id_column in frame.columns
-    ):
-        customer_config = {
-            **cleaning,
-            "customer_id_column": customer_id_column,
-        }
+    path = PROJECT_ROOT / data["customers_path"] if data.get("customers_path") else None
+    should_load = (customer_id_column in frame or
+                   (path is not None and not path.exists() and data.get("use_customers", False)))
+    customers = load_customers(config) if should_load else None
+    if customers is not None:
         frame[customer_id_column] = frame[customer_id_column].astype("string")
-        customers = pd.read_csv(customers_path, dtype={customer_id_column: "string"})
-        cleaned_customers = preprocess_customer_dataset(customers, customer_config)
-        frame = merge_with_clientes(
-            frame,
-            cleaned_customers,
-            customer_id_column=customer_id_column,
-            duplicate_policy=cleaning.get("customer_duplicate_policy", "error"),
-            drop_exact_duplicate_rows=cleaning.get(
-                "drop_exact_duplicate_customer_rows", True
-            ),
-        )
-    elif (
-        customers_path is not None
-        and config["data"].get("use_customers", False)
-        and not customers_path.exists()
-    ):
-        raise FileNotFoundError(f"Customer dataset is required: {customers_path}")
-    return frame
-
+    return prepare_purchases(frame, config, customers, join_before_cleaning=False)
 
 def predict_one(config_path: Path, input_path: Path) -> dict[str, Any]:
     config = load_config(config_path)
@@ -436,68 +380,8 @@ def explain_models(config_path: Path, input_path: Path) -> tuple[Path, Path]:
     )
     output_dir.mkdir(parents=True, exist_ok=True)
 
-    global_rows = []
-    grouped_rows = []
-    local_explanations: dict[str, Any] = {
-        "method": "SHAP",
-        "ID": purchase.iloc[0].get(config["data"]["id_column"]),
-        "models": {},
-    }
-    for task, artifact in (
-        ("Classification", classifier),
-        ("Regression", regressor),
-    ):
-        inputs = _model_inputs(train, artifact)
-        if task == "Classification":
-            target = _target_values(
-                train, config["data"]["classification_target"]
-            )
-            valid = target.notna()
-            y = target.loc[valid].astype(int)
-        else:
-            labels = _target_values(
-                train, config["data"]["classification_target"]
-            )
-            target = _target_values(train, config["data"]["regression_target"])
-            valid = labels.eq(1) & target.notna()
-            y = target.loc[valid]
-        inputs = inputs.loc[valid]
-        local_inputs = _model_inputs(purchase, artifact)
-        model = artifact["pipeline"]
-        importance = permutation_importance(
-            model,
-            inputs,
-            y,
-            scoring="roc_auc" if task == "Classification" else "neg_mean_absolute_error",
-            n_repeats=5,
-            random_state=int(config["seed"]),
-            n_jobs=1,
-        )
-        metric = "roc_auc" if task == "Classification" else "negative_mae"
-        global_rows.extend(
-            {
-                "task": task,
-                "feature": feature,
-                "importance_mean": float(mean),
-                "importance_std": float(std),
-                "importance_metric": metric,
-            }
-            for feature, mean, std in zip(
-                inputs.columns,
-                importance.importances_mean,
-                importance.importances_std,
-            )
-        )
-
-        local_explanations["models"][task] = local_shap(
-            model, task, inputs, local_inputs, int(config["seed"])
-        )
-        scoring = "roc_auc" if task == "Classification" else "neg_mean_absolute_error"
-        grouped_rows.extend(
-            dict(task=task, **row) for row in grouped_importance(
-                model, inputs, y, scoring, int(config["seed"])
-            )
-        )
+    global_rows, grouped_rows, local_explanations = explain_fitted_models(
+        classifier, regressor, train, purchase, config, _model_inputs, _target_values)
 
     grouped_path = output_dir / "grouped_permutation_importance.csv"
     pd.DataFrame(grouped_rows).to_csv(grouped_path, index=False)

@@ -1,0 +1,176 @@
+{
+  "verified_at_utc": "2026-12-18T22:20:15.387571+00:00",
+  "audit_directory": "C:\\Users\\anton\\.codex\\visualizations\\2026\\12\\18\\01a289d2-5494-7a00-ac06-a9fcfadea963\\etai-scope-audit",
+  "environment": {
+    "python": "3.12.10",
+    "numpy": "2.5.5",
+    "pandas": "2.3.3",
+    "sklearn": "1.10.0"
+  },
+  "phases": [
+    "Freeze current project and 35-test baseline",
+    "Replace broad diagnostics with shared development/customer workflows; prediction parity and 35 tests pass",
+    "Retire nested and expert experiments; add focused business and noise evidence",
+    "Numeric classifier rejected by predeclared conservative customer margin; retain original classifier and SHAP",
+    "Consolidate notebook and documentation; final 36 tests pass"
+  ],
+  "tests": {
+    "before": {
+      "count": 35,
+      "passed": true
+    },
+    "structural": {
+      "count": 35,
+      "passed": true
+    },
+    "final": {
+      "count": 36,
+      "passed": true
+    }
+  },
+  "sizes": {
+    "before": {
+      "application_lines": 3070,
+      "test_lines": 1007,
+      "notebook_code_lines": 796,
+      "total": 4873,
+      "functions_over_100": 4,
+      "largest_function": 263
+    },
+    "after": {
+      "application_lines": 2196,
+      "test_lines": 826,
+      "notebook_code_lines": 744,
+      "total": 3766,
+      "functions_over_100": 2,
+      "largest_function": 133
+    }
+  },
+  "original_csv_hashes": {
+    "reports\\comparison_before_after.csv": "ed5bee6181fc1fa6f1d49e44d281a303588936b3166b0f7b1cd09346b0a00f14",
+    "reports\\segment_comparison.csv": "9b40b026b3023e1b72be40fd81df6973eb58bc3ff10d6935c7c5b223cb3a9d7c",
+    "data\\processed\\clientes.csv": "2260f10c654928d6ad4b190a5a6b4fe8047e830c7c648e1712f69bc4822466bd",
+    "data\\processed\\test.csv": "ddc6bbb05b4fa8ba726c83aa78d49fe66ef5df83fc808b227914141a732baa13",
+    "data\\processed\\test_with_features.csv": "bf24ab619dc54fb6a2025f75487a1c3be0bd4be94a46fbd9a3e64827f0c2f586",
+    "data\\processed\\train.csv": "e85080feb340528713b07a765adb36765ac8b2ee786970e4472bc600fd221dea",
+    "data\\processed\\train_with_features.csv": "2e823aece9c31f6c6b11779a2be4ca506b495bab0224d2e2b287b35083e2328e",
+    "data\\raw\\clientes.csv": "1ca0a3288affb38538555bf6b02a9b8a97dcc6e3c039f4c38052a05dd99d37c4",
+    "data\\raw\\sample_submission.csv": "9b9b4f56ce3d67a9705007728fe2cf6f4488951e11192b1459d8377f224b5372",
+    "data\\raw\\test.csv": "7c095449e187479635377c95d7c5a607560f35ce0be56579624b92eb91aa62f8",
+    "data\\raw\\train.csv": "93963c048b6be0da2b932714e938961c087db6aa6144903fbb3042bbdb37e5b5"
+  },
+  "existing_csvs_unchanged": {
+    "reports\\comparison_before_after.csv": true,
+    "reports\\segment_comparison.csv": true,
+    "data\\processed\\clientes.csv": true,
+    "data\\processed\\test.csv": true,
+    "data\\processed\\test_with_features.csv": true,
+    "data\\processed\\train.csv": true,
+    "data\\processed\\train_with_features.csv": true,
+    "data\\raw\\clientes.csv": true,
+    "data\\raw\\sample_submission.csv": true,
+    "data\\raw\\test.csv": true,
+    "data\\raw\\train.csv": true
+  },
+  "regenerated_csvs_byte_equal": {
+    "dtypes.csv": true,
+    "outputs\\expected_spending.csv": true,
+    "outputs\\kaggle_submission.csv": true,
+    "outputs\\spending_predictions.csv": true,
+    "data\\processed\\clientes.csv": true,
+    "data\\processed\\test.csv": true,
+    "data\\processed\\test_with_features.csv": true,
+    "data\\processed\\train.csv": true,
+    "data\\processed\\train_with_features.csv": true,
+    "outputs\\explanations\\global_permutation_importance.csv": true,
+    "outputs\\explanations\\grouped_permutation_importance.csv": true
+  },
+  "prediction_max_absolute_differences": {
+    "Classification": 0.0,
+    "Classification_2021-07-31": 0.0,
+    "Classification_2022-07-13": 0.0,
+    "Classification_2023-06-17": 0.0,
+    "Regression": 0.0,
+    "Regression_2021-07-31": 0.0,
+    "Regression_2022-07-13": 0.0,
+    "Regression_2023-06-17": 0.0
+  },
+  "selected_feature_matrices_exact": {
+    "Classification": true,
+    "Regression": true
+  },
+  "extra_trees_all_100_tree_states_exact": true,
+  "result_objects_exact": {
+    "selected_metrics.json": true,
+    "single_predictions.json": true,
+    "development_folds.json": true,
+    "outputs/explanations/local_explanations.json": true
+  },
+  "main_notebook_numerical_results_exact": {
+    "development_search": true,
+    "selected": true,
+    "development_search_threshold_results": true,
+    "retained_development_metrics": true
+  },
+  "notebooks_completed": {
+    "baseline-notebook.log": true,
+    "after-notebook.log": true,
+    "data_audit.ipynb": true,
+    "baseline_categorical_ablation.ipynb": true
+  },
+  "active_selections_unchanged": true,
+  "dependency_files_unchanged": {
+    "requirements.txt": true,
+    "requirements-lock.txt": true
+  },
+  "classifier_trial": {
+    "adopted": false,
+    "checks": {
+      "temporal_f1": {
+        "delta": 0.01058163098388365,
+        "minimum": -0.005,
+        "passed": true
+      },
+      "temporal_roc_auc": {
+        "delta": 0.0022477702024725765,
+        "minimum": -0.005,
+        "passed": true
+      },
+      "customer_grouped_f1": {
+        "delta": -0.006215959432130491,
+        "minimum": -0.005,
+        "passed": false
+      },
+      "customer_grouped_roc_auc": {
+        "delta": -0.00281764138962759,
+        "minimum": -0.005,
+        "passed": true
+      },
+      "temporal_period_1_f1": {
+        "delta": 0.007433365190612662,
+        "minimum": -0.02,
+        "passed": true
+      },
+      "temporal_period_2_f1": {
+        "delta": 0.020729522240096276,
+        "minimum": -0.02,
+        "passed": true
+      },
+      "temporal_period_3_f1": {
+        "delta": 0.003582005520942011,
+        "minimum": -0.02,
+        "passed": true
+      }
+    },
+    "frozen_trial_reproduced_exactly": true,
+    "note": "Temporal limits passed. The same 0.005 customer margin was added conservatively before execution; customer F1 fell 0.0062159594."
+  },
+  "limitations": [
+    "Previously inspected development dates; not an independent test.",
+    "Windows execution only; macOS was not executed.",
+    "Retired grid/nested tests were replaced with active-workflow and acceptance tests; the test set is not identical.",
+    "CSV output paths and runtime timestamps in isolated artifacts differ. Full serialized model files are not claimed byte-identical.",
+    "Full prediction/SHAP parity was checked after production refactoring; subsequent edits removed unused constants and refined supporting reports/tests.",
+    "Historical experiments are snapshots, not active claims. Include historical source if using such claims in a submission."
+  ]
+}

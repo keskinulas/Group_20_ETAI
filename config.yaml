@@ -216,21 +216,20 @@ modeling:
     Gradient Boosting: {model__learning_rate: [0.05, 0.1], model__max_depth: [2, 3]}
     Histogram Gradient Boosting: {model__learning_rate: [0.05, 0.1], model__max_leaf_nodes: [15, 31]}
 
-# Supplementary diagnostics; these do not select the final notebook solution.
+# One retained-pair sensitivity check and two focused business/data analyses.
 evaluation:
   folds: 5
-  one_hot_min_frequency: 5
-  report_path: reports/grouped_cv_results.md
+  report_path: reports/customer_sensitivity.json
+  business_report_path: reports/business_error_analysis.json
+  noise_report_path: reports/noise_assessment.json
 
-temporal_evaluation:
-  folds: 5
-  gap_days: 90
-  validation_fraction: 0.5
-  classification_threshold: 0.5
-  report_path: reports/temporal_cv_results.md
-
-nested_evaluation:
-  outer_folds: 4
-  inner_folds: 3
-  final_fraction: 0.20
-  report_path: reports/nested_temporal.json
+# Limits fixed before execution; customer means also receive the conservative margin.
+classifier_trial:
+  candidate:
+    model: Logistic Regression
+    features: All ratios
+    parameters: {model__C: 0.1}
+    threshold: 0.45
+  max_mean_loss: 0.005
+  max_period_f1_loss: 0.02
+  report_path: reports/classifier_comparison.json

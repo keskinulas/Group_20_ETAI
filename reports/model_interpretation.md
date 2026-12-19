@@ -31,6 +31,14 @@ The `explain` command writes three files under `outputs/explanations/`.
 These diagnostics describe fitted model behavior. They cannot establish
 causation or measure performance on unseen rows.
 
+Calendar encodings (`month_sin`, `month_cos`, `dow_sin`, `dow_cos`) belong to
+the `calendar` permutation group, alongside legacy calendar names. They are
+shuffled together, separately from `current_order`. Correcting their previous
+group assignment changes grouped permutation importance values, while model
+predictions, individual-column importance and local SHAP calculations remain
+unchanged. Regenerate the grouped importance CSV with the `explain` command;
+historical scope-verification outputs predate this correction.
+
 ## Current SHAP example
 
 The current run explained one row from the processed test set. The

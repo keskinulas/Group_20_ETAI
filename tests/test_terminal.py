@@ -4,12 +4,27 @@ import numpy as np
 import pandas as pd
 from sklearn.linear_model import LogisticRegression
 
-from src.evaluation import _make_pipeline
+from src.modeling import _make_pipeline
 from src.modeling import build_selected_model
 from src.terminal import PROJECT_ROOT, load_config, make_batch_outputs
 
 
 class TerminalPredictionTests(unittest.TestCase):
+    def test_retained_extra_trees_contract(self):
+        config = load_config(PROJECT_ROOT / "config.yaml")
+        frame = pd.read_csv(PROJECT_ROOT / config["cleaning"]["train_output_path"], nrows=4)
+        inputs, model = build_selected_model(frame, "Regression", config)
+        self.assertEqual(config["modeling"]["selected"]["Regression"], {
+            "model": "Extra Trees", "features": "Pace and regularity",
+            "parameters": {"model__max_features": .75, "model__min_samples_leaf": 5}})
+        self.assertEqual(list(inputs), config["modeling"]["baseline_features"] +
+                         ["relative_gap_variability", "prior_spend_per_tenure_day", "has_gap_history"])
+        parameters = model.get_params()
+        self.assertEqual(parameters["model__n_estimators"], 100)
+        self.assertEqual(parameters["model__random_state"], 42)
+        self.assertEqual(parameters["model__min_samples_leaf"], 5)
+        self.assertEqual(parameters["model__max_features"], .75)
+
     def test_selected_model_inputs_exclude_identity_and_dates(self) -> None:
         config = load_config(PROJECT_ROOT / "config.yaml")
         purchases = pd.DataFrame(
@@ -64,9 +79,9 @@ class TerminalPredictionTests(unittest.TestCase):
 
         with patch.object(
             terminal,
-            "build_selected_model",
-            return_value=(model_frame, None),
-        ):
+            "build_selected_features",
+            return_value=model_frame,
+        ), patch.object(terminal, "build_selected_model", side_effect=AssertionError("Inference constructed an estimator")):
             inputs = terminal._model_inputs(pd.DataFrame([{}]), artifact)
 
         self.assertTrue(np.isnan(inputs.loc[0, "amount"]))

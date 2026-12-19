@@ -1,159 +1,87 @@
+"""Behavioral checks for the reduced assessment workflow."""
+from copy import deepcopy
 import tempfile
-import unittest
-import warnings
 from pathlib import Path
-from unittest.mock import patch
-
+import unittest
+import numpy as np
 import pandas as pd
 import yaml
 
-import src.evaluation
-from src.features import RATIO_FEATURE_COLUMNS
-from src.evaluation import run_grouped_evaluation
+from src.data import PROJECT_ROOT, load_config
+from src.evaluation import _assert_group_separation
+from src.experiments import classifier_gate, run_customer_sensitivity
 
 
-class GroupedEvaluationTests(unittest.TestCase):
-    def test_runs_both_cv_regimes_and_reports_all_scalers(self) -> None:
-        with tempfile.TemporaryDirectory() as temporary_directory:
-            root = Path(temporary_directory)
-            processed = root / "data" / "processed"
-            processed.mkdir(parents=True)
+class ClassifierAdoptionTests(unittest.TestCase):
+    def setUp(self):
+        self.reference = {p: {"mean": {"f1": .75, "roc_auc": .8},
+                              "folds": [{"f1": .75}, {"f1": .75}, {"f1": .75}]}
+                          for p in ("temporal", "customer_grouped")}
 
-            training_rows = []
-            for customer_number in range(30):
-                label = customer_number % 2
-                for transaction in range(2):
-                    row = {
-                        "ID": f"{customer_number}-{transaction}",
-                        "customer_id": f"customer-{customer_number}",
-                        "purchase_date": "2025-01-01",
-                        "random_noise": -0.5,
-                        "numeric_history": (
-                            float(customer_number + transaction)
-                            if transaction == 0
-                            else None
-                        ),
-                        "payment_type": (
-                            "card" if customer_number % 3 else "cash"
-                        ),
-                        "repeat_purchase_90d": label,
-                        "spend_next_90d": (
-                            float(25 + customer_number + transaction)
-                            if label
-                            else None
-                        ),
-                    }
-                    for ratio_index, ratio_column in enumerate(
-                        RATIO_FEATURE_COLUMNS
-                    ):
-                        row[ratio_column] = float(
-                            customer_number + transaction + ratio_index
-                        )
-                    training_rows.append(row)
-            train = pd.DataFrame(training_rows)
-            train.to_csv(processed / "train_features.csv", index=False)
-            pd.DataFrame(
-                {
-                    "ID": ["test-1", "test-2"],
-                    "customer_id": ["new-customer-1", "new-customer-2"],
-                    "purchase_date": ["2025-02-01", "2025-02-02"],
-                    "random_noise": [0.2, -0.1],
-                    "numeric_history": [15.0, None],
-                    "payment_type": ["unseen-payment", "card"],
-                    **{
-                        ratio_column: [float(index + 1), float(index + 2)]
-                        for index, ratio_column in enumerate(RATIO_FEATURE_COLUMNS)
-                    },
-                }
-            ).to_csv(processed / "test_features.csv", index=False)
+    def test_equal_or_better_candidate_passes(self):
+        candidate = deepcopy(self.reference)
+        candidate["temporal"]["mean"]["f1"] += .01
+        self.assertTrue(classifier_gate(self.reference, candidate)["adopt_numeric"])
 
-            config = {
-                "seed": 42,
-                "data": {
-                    "id_column": "ID",
-                    "customer_id_column": "customer_id",
-                    "date_column": "purchase_date",
-                    "classification_target": "repeat_purchase_90d",
-                    "regression_target": "spend_next_90d",
-                },
-                "feature_engineering": {
-                    "train_output_path": "data/processed/train_features.csv",
-                    "test_output_path": "data/processed/test_features.csv",
-                },
-                "evaluation": {
-                    "folds": 5,
-                    "one_hot_min_frequency": 2,
-                    "report_path": "reports/results.md",
-                },
-            }
-            config_path = root / "config.yaml"
-            config_path.write_text(yaml.safe_dump(config), encoding="utf-8")
+    def test_temporal_mean_loss_rejects_candidate(self):
+        for metric in ("f1", "roc_auc"):
+            candidate = deepcopy(self.reference)
+            candidate["temporal"]["mean"][metric] -= .006
+            self.assertFalse(classifier_gate(self.reference, candidate)["adopt_numeric"])
 
-            with warnings.catch_warnings():
-                warnings.filterwarnings(
-                    "ignore",
-                    message=r"n_quantiles \(500\) is greater than the total number of samples",
-                    category=UserWarning,
-                )
-                with patch.object(src.evaluation, "PROJECT_ROOT", root):
-                    report_path = run_grouped_evaluation(config_path)
+    def test_customer_loss_rejects_even_when_temporal_improves(self):
+        candidate = deepcopy(self.reference)
+        candidate["temporal"]["mean"]["f1"] += .01
+        candidate["customer_grouped"]["mean"]["f1"] -= .0062
+        report = classifier_gate(self.reference, candidate)
+        self.assertTrue(report["checks"]["temporal_f1"]["passed"])
+        self.assertFalse(report["adopt_numeric"])
 
-            report = report_path.read_text(encoding="utf-8")
-            self.assertIn("KFold(n_splits=5, shuffle=True, random_state=42)", report)
-            self.assertIn("GroupKFold", report)
-            self.assertIn("Average Precision", report)
-            self.assertIn("RMSE", report)
-            self.assertIn("`payment_type`: 1", report)
-            self.assertIn("Regression fold composition", report)
-            self.assertIn("RobustScaler", report)
-            self.assertIn("PowerTransformer", report)
-            self.assertIn("QuantileTransformer", report)
-            self.assertIn("Arcsinh + StandardScaler", report)
-            self.assertIn("StandardScaler", report)
-            self.assertIn("20 model-scaler combinations", report)
-            self.assertIn("all features (21)", report)
-            self.assertIn("base features without ratios (2)", report)
-            self.assertIn("ratios only (19)", report)
-            self.assertIn("30", report)
-            ablation_classification = report.split(
-                "### Classification\n",
-                1,
-            )[1].split("### Regression\n", 1)[0]
-            ablation_regression = report.split(
-                "### Regression\n",
-                1,
-            )[1].split("### Regression fold composition", 1)[0]
-            for section in (ablation_classification, ablation_regression):
-                result_rows = [
-                    row
-                    for row in section.splitlines()
-                    if row.startswith("| Full |")
-                    or row.startswith("| Base (no ratios) |")
-                    or row.startswith("| Ratios only |")
-                ]
-                self.assertEqual(len(result_rows), 12)
-            classification_rows = report.split("## Classification:", 1)[1].split(
-                "## Regression:",
-                1,
-            )[0]
-            regression_rows = report.split("## Regression:", 1)[1].split(
-                "### Regression fold composition",
-                1,
-            )[0]
-            self.assertEqual(
-                sum(
-                    row.startswith("| KFold |") or row.startswith("| GroupKFold |")
-                    for row in classification_rows.splitlines()
-                ),
-                20,
-            )
-            self.assertEqual(
-                sum(
-                    row.startswith("| KFold |") or row.startswith("| GroupKFold |")
-                    for row in regression_rows.splitlines()
-                ),
-                20,
-            )
+    def test_single_bad_period_cannot_be_hidden_by_mean(self):
+        candidate = deepcopy(self.reference)
+        candidate["temporal"]["folds"][1]["f1"] -= .021
+        self.assertFalse(classifier_gate(self.reference, candidate)["adopt_numeric"])
+
+    def test_missing_periods_and_negative_margins_rejected(self):
+        candidate = deepcopy(self.reference)
+        candidate["temporal"]["folds"].pop()
+        with self.assertRaises(ValueError):
+            classifier_gate(self.reference, candidate)
+        with self.assertRaises(ValueError):
+            classifier_gate(self.reference, self.reference, max_mean_loss=-.1)
+
+
+class CustomerSensitivityTests(unittest.TestCase):
+    def test_group_leakage_fails_before_fit(self):
+        with self.assertRaisesRegex(RuntimeError, "Group leakage"):
+            _assert_group_separation(pd.Series(["a", "b", "a"]), [0, 1], [2], 1)
+
+    def test_retained_pair_runs_without_scaler_grid(self):
+        config = load_config(PROJECT_ROOT / "config.yaml")
+        rows = []
+        for i in range(60):
+            row = {name: float(i + 1) for name in (
+                "prior_purchase_count", "prior_total_spend", "Total Liquido", "Total Bruto",
+                "prior_mean_gap_days", "prior_std_gap_days", "purchase_count_90d", "purchase_count_365d",
+                "spend_90d", "spend_180d", "Total a Pagar", "N_ Detalhes", "customer_tenure_days",
+                "days_since_previous_purchase", "prior_mean_purchase_value")}
+            row.update(ID=str(i), customer_id=str(i // 2), purchase_date=str(pd.Timestamp("2020-01-01") + pd.Timedelta(days=15*i)),
+                       repeat_purchase_90d=(i // 2) % 2, spend_next_90d=float(100+i) if (i // 2) % 2 else np.nan)
+            rows.append(row)
+        with tempfile.TemporaryDirectory() as directory:
+            root = Path(directory)
+            pd.DataFrame(rows).to_csv(root / "train.csv", index=False)
+            config["cleaning"]["train_output_path"] = str(root / "train.csv")
+            config["evaluation"]["report_path"] = str(root / "sensitivity.json")
+            path = root / "config.yaml"
+            path.write_text(yaml.safe_dump(config), encoding="utf-8")
+            report = run_customer_sensitivity(path)
+            self.assertEqual(set(report["results"]), {"Classification", "Regression"})
+            for task, result in report["results"].items():
+                self.assertEqual(result["model"], config["modeling"]["selected"][task])
+                self.assertEqual(len(result["folds"]), 5)
+            self.assertTrue((root / "sensitivity.metadata.json").exists())
+            self.assertTrue((root / "sensitivity.md").exists())
 
 
 if __name__ == "__main__":

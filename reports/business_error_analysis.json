@@ -1,0 +1,203 @@
+{
+  "objective": "Identify history-defined groups with different prediction errors, without expert models.",
+  "limitation": "Descriptive development results; not causal effects or independent performance.",
+  "results": [
+    {
+      "task": "Classification",
+      "period": "2021-07-31",
+      "group": "No prior purchases",
+      "rows": 42,
+      "f1": 0.3076923076923077,
+      "accuracy": 0.5714285714285714
+    },
+    {
+      "task": "Classification",
+      "period": "2021-07-31",
+      "group": "Established",
+      "rows": 604,
+      "f1": 0.7754010695187166,
+      "accuracy": 0.7218543046357616
+    },
+    {
+      "task": "Classification",
+      "period": "2021-07-31",
+      "group": "High historical spend",
+      "rows": 83,
+      "f1": 0.8933333333333333,
+      "accuracy": 0.8072289156626506
+    },
+    {
+      "task": "Classification",
+      "period": "2021-07-31",
+      "group": "Other historical spend",
+      "rows": 563,
+      "f1": 0.7275641025641025,
+      "accuracy": 0.6980461811722913
+    },
+    {
+      "task": "Classification",
+      "period": "2022-07-13",
+      "group": "No prior purchases",
+      "rows": 40,
+      "f1": 0.4444444444444444,
+      "accuracy": 0.75
+    },
+    {
+      "task": "Classification",
+      "period": "2022-07-13",
+      "group": "Established",
+      "rows": 604,
+      "f1": 0.7049689440993789,
+      "accuracy": 0.6854304635761589
+    },
+    {
+      "task": "Classification",
+      "period": "2022-07-13",
+      "group": "High historical spend",
+      "rows": 78,
+      "f1": 0.9142857142857143,
+      "accuracy": 0.8461538461538461
+    },
+    {
+      "task": "Classification",
+      "period": "2022-07-13",
+      "group": "Other historical spend",
+      "rows": 566,
+      "f1": 0.6398467432950191,
+      "accuracy": 0.6678445229681979
+    },
+    {
+      "task": "Classification",
+      "period": "2023-06-17",
+      "group": "No prior purchases",
+      "rows": 44,
+      "f1": 0.4444444444444444,
+      "accuracy": 0.6590909090909091
+    },
+    {
+      "task": "Classification",
+      "period": "2023-06-17",
+      "group": "Established",
+      "rows": 1254,
+      "f1": 0.7869054972205065,
+      "accuracy": 0.7248803827751196
+    },
+    {
+      "task": "Classification",
+      "period": "2023-06-17",
+      "group": "High historical spend",
+      "rows": 200,
+      "f1": 0.9055555555555556,
+      "accuracy": 0.83
+    },
+    {
+      "task": "Classification",
+      "period": "2023-06-17",
+      "group": "Other historical spend",
+      "rows": 1098,
+      "f1": 0.7465007776049767,
+      "accuracy": 0.7030965391621129
+    },
+    {
+      "task": "Regression",
+      "period": "2021-07-31",
+      "group": "No prior purchases",
+      "rows": 8,
+      "rmse": 1381.564776764294,
+      "mae": 1044.4940337546177
+    },
+    {
+      "task": "Regression",
+      "period": "2021-07-31",
+      "group": "Established",
+      "rows": 336,
+      "rmse": 2387.706625216024,
+      "mae": 1411.1776479598377
+    },
+    {
+      "task": "Regression",
+      "period": "2021-07-31",
+      "group": "High historical spend",
+      "rows": 45,
+      "rmse": 5334.542128639751,
+      "mae": 3905.175374905687
+    },
+    {
+      "task": "Regression",
+      "period": "2021-07-31",
+      "group": "Other historical spend",
+      "rows": 299,
+      "rmse": 1474.7297311489676,
+      "mae": 1026.0158866681827
+    },
+    {
+      "task": "Regression",
+      "period": "2022-07-13",
+      "group": "No prior purchases",
+      "rows": 3,
+      "rmse": 510.6938109074523,
+      "mae": 495.5449425987766
+    },
+    {
+      "task": "Regression",
+      "period": "2022-07-13",
+      "group": "Established",
+      "rows": 298,
+      "rmse": 1670.5473128372894,
+      "mae": 1085.6155461672809
+    },
+    {
+      "task": "Regression",
+      "period": "2022-07-13",
+      "group": "High historical spend",
+      "rows": 49,
+      "rmse": 2576.8261420138488,
+      "mae": 1947.220502206943
+    },
+    {
+      "task": "Regression",
+      "period": "2022-07-13",
+      "group": "Other historical spend",
+      "rows": 252,
+      "rmse": 1418.497206473568,
+      "mae": 911.0565991170868
+    },
+    {
+      "task": "Regression",
+      "period": "2023-06-17",
+      "group": "No prior purchases",
+      "rows": 10,
+      "rmse": 1051.654722401009,
+      "mae": 880.1334248524088
+    },
+    {
+      "task": "Regression",
+      "period": "2023-06-17",
+      "group": "Established",
+      "rows": 684,
+      "rmse": 2517.465653911127,
+      "mae": 1289.4133974619574
+    },
+    {
+      "task": "Regression",
+      "period": "2023-06-17",
+      "group": "High historical spend",
+      "rows": 98,
+      "rmse": 5455.781773816297,
+      "mae": 3444.209385423029
+    },
+    {
+      "task": "Regression",
+      "period": "2023-06-17",
+      "group": "Other historical spend",
+      "rows": 596,
+      "rmse": 1548.4223404501524,
+      "mae": 928.234191847393
+    }
+  ],
+  "discussion": [
+    "Check sample counts before comparing no-history and established purchases.",
+    "Large absolute errors for high-spending customers justify cautious budgeting, not a causal targeting claim.",
+    "The two history partitions overlap with the two spending partitions; do not sum all four groups."
+  ]
+}

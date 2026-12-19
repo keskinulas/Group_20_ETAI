@@ -1,11 +1,5 @@
-from pathlib import Path
-
 import numpy as np
 import pandas as pd
-import yaml
-
-
-PROJECT_ROOT = Path(__file__).resolve().parents[1]
 
 
 EXCLUDED_FEATURE_COLUMNS = [
@@ -16,38 +10,6 @@ EXCLUDED_FEATURE_COLUMNS = [
     "repeat_purchase_90d",
     "spend_next_90d",
 ]
-
-RATIO_FEATURE_COLUMNS = (
-    "spend_90d_share_of_365d",
-    "purchase_count_90d_share_of_365d",
-    "spend_365d_share_of_lifetime",
-    "purchase_count_365d_share_of_lifetime",
-    "avg_ticket_90d",
-    "avg_ticket_365d",
-    "relative_recency_ratio",
-    "reorder_cadence_volatility",
-    "purchase_count_per_tenure_day",
-    "spend_per_tenure_day",
-    "liquido_vs_historical_mean",
-    "payable_vs_historical_mean",
-    "liquido_vs_historical_max",
-    "historical_ticket_dispersion",
-    "discount_incidence",
-    "tax_shipping_incidence",
-    "order_margin",
-    "avg_value_per_line",
-    "line_items_per_invoice",
-)
-
-WINDOW_DELTA_FEATURE_COLUMNS = (
-    "spend_30_to_90d",
-    "spend_90_to_180d",
-    "spend_180_to_365d",
-    "purchase_count_30_to_90d",
-    "purchase_count_90_to_180d",
-    "purchase_count_180_to_365d",
-)
-
 
 def _ratio(numerator: pd.Series, denominator: pd.Series) -> pd.Series:
     """Calculate the true ratio, avoiding division by zero."""
@@ -208,43 +170,53 @@ def build_feature_matrix(frame: pd.DataFrame) -> pd.DataFrame:
     )
 
 
-def engineer_feature_csvs(config_path: Path) -> dict[Path, int]:
-    with config_path.open(encoding="utf-8") as config_file:
-        config = yaml.safe_load(config_file)
-
-    data = config["data"]
-    cleaning = config["cleaning"]
-    feature_config = config.get("feature_engineering", {})
-    train_input = PROJECT_ROOT / cleaning["train_output_path"]
-    test_input = PROJECT_ROOT / cleaning["test_output_path"]
-    train_output = (
-        PROJECT_ROOT
-        / feature_config.get("train_output_path", "data/processed/train_featured.csv")
-    )
-    test_output = (
-        PROJECT_ROOT
-        / feature_config.get("test_output_path", "data/processed/test_featured.csv")
-    )
-
-    train = pd.read_csv(
-        train_input,
-        dtype={data["id_column"]: "string", data["customer_id_column"]: "string"},
-        keep_default_na=False,
-        na_values=[""],
-    )
-    test = pd.read_csv(
-        test_input,
-        dtype={data["id_column"]: "string", data["customer_id_column"]: "string"},
-        keep_default_na=False,
-        na_values=[""],
-    )
-
-    output_frames = {
-        train_output: engineer_features(train),
-        test_output: engineer_features(test),
+def core_ratio_features(purchases):
+    """The row-wise ratios and pace indicators investigated in baseline_models.ipynb."""
+    prior_count = purchases["prior_purchase_count"]
+    prior_spend = purchases["prior_total_spend"]
+    net_total = purchases["Total Liquido"]
+    mean_gap = purchases["prior_mean_gap_days"]
+    std_gap = purchases["prior_std_gap_days"]
+    groups = {
+        "Frequency trend": {
+            "purchase_count_90d_to_365d": purchases["purchase_count_90d"] / purchases["purchase_count_365d"].clip(lower=1),
+            "purchase_count_365d_to_prior": purchases["purchase_count_365d"] / prior_count.clip(lower=1),
+        },
+        "Spending trend": {
+            "spend_90d_to_180d": purchases["spend_90d"] / purchases["spend_180d"].clip(lower=1),
+            "spend_180d_to_prior": purchases["spend_180d"] / prior_spend.clip(lower=1),
+        },
+        "Order value and basket": {
+            "prior_spend_per_purchase": prior_spend / prior_count.clip(lower=1),
+            "current_total_per_detail": purchases["Total a Pagar"] / purchases["N_ Detalhes"].clip(lower=1),
+        },
+        "Discounts and tax or fees": {
+            "net_to_gross_total": net_total / purchases["Total Bruto"].clip(lower=1),
+            "payable_to_net_total": purchases["Total a Pagar"] / net_total.clip(lower=1),
+        },
+        "Pace and regularity": {
+            "relative_gap_variability": std_gap.where(std_gap.ge(0)) / mean_gap.where(mean_gap.ge(0)).clip(lower=1),
+            "prior_spend_per_tenure_day": prior_spend / purchases["customer_tenure_days"].clip(lower=1),
+            "has_gap_history": mean_gap.notna().astype("int8"),
+        },
     }
-    for path, frame in output_frames.items():
-        path.parent.mkdir(parents=True, exist_ok=True)
-        frame.to_csv(path, index=False)
+    return {name: pd.DataFrame(values, index=purchases.index) for name, values in groups.items()}
 
-    return {path: len(frame) for path, frame in output_frames.items()}
+
+def make_feature_sets(purchases, config):
+    """Build the three notebook feature views without learning from other rows."""
+    baseline = purchases[config["modeling"]["baseline_features"]].copy()
+    column = "days_since_previous_purchase"
+    baseline[column] = baseline[column].where(baseline[column].ge(0))
+    groups = core_ratio_features(purchases)
+    return {
+        "Baseline": baseline,
+        "All ratios": pd.concat([baseline, *groups.values()], axis=1),
+        "Pace and regularity": pd.concat([baseline, groups["Pace and regularity"]], axis=1),
+    }
+
+
+def build_selected_features(purchases, task, config):
+    """Prepare selected inputs without constructing an unused estimator."""
+    view = config["modeling"]["selected"][task]["features"]
+    return build_feature_matrix(purchases) if view == "All engineered" else make_feature_sets(purchases, config)[view]

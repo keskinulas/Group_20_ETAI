@@ -129,7 +129,6 @@ def apply_cross_column_rules(
     return cleaned, audit
 
 
-
 def prepare_clientes(
     clientes: pd.DataFrame,
     ref_columns: list[str],
@@ -341,7 +340,7 @@ def clean_dataset(
     )
 
 
-def preprocess_customer_dataset(frame: pd.DataFrame, config: dict) -> pd.DataFrame:
+def preprocess_customer_dataset(frame: pd.DataFrame, config: dict, audit: dict | None = None) -> pd.DataFrame:
     """Reconstruct geographic values and retain their codes for downstream models."""
     relationships = [tuple(pair) for pair in config["customer_location_relationships"]]
     columns_to_keep = config["customer_columns_to_keep"]
@@ -397,6 +396,9 @@ def preprocess_customer_dataset(frame: pd.DataFrame, config: dict) -> pd.DataFra
         reconstructed[config["customer_id_column"]].duplicated().sum()
     )
     recovered_columns = recovered[recovered > 0].to_dict()
+    if audit is not None:
+        audit.update(recovered=recovered_columns, duplicate_rows=duplicate_rows,
+                     duplicate_customer_ids=duplicate_customer_ids)
     logger.info(
         "Customer geography: recovered %s missing values; duplicate rows: %s; "
         "duplicate customer IDs: %s",

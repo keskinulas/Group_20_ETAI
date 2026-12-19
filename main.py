@@ -1,11 +1,11 @@
 import argparse
 import logging
 from pathlib import Path
+from threadpoolctl import threadpool_limits
 
-from src.data import PROJECT_ROOT, clean_csv_files
-from src.evaluation import run_grouped_evaluation
-from src.features import engineer_feature_csvs
-from src.temporal_evaluation import run_temporal_evaluation
+from src.data import PROJECT_ROOT, clean_csv_files, engineer_feature_csvs
+from src.experiments import (run_development_evaluation, run_customer_sensitivity,
+                             compare_classifiers, evaluate_business_groups, assess_noise)
 from src.terminal import explain_models, predict_batch, predict_one, train_selected_models
 
 
@@ -21,8 +21,10 @@ def main() -> None:
             "clean",
             "feature",
             "evaluate",
-            "evaluate-temporal",
-            "evaluate-nested",
+            "evaluate-customers",
+            "compare-classifiers",
+            "analyze-business",
+            "assess-noise",
             "train",
             "predict-batch",
             "predict-one",
@@ -41,16 +43,19 @@ def main() -> None:
     elif args.command == "feature":
         results = engineer_feature_csvs(args.config)
     elif args.command == "evaluate":
-        report_path = run_grouped_evaluation(args.config)
-        print(f"Grouped CV results: {report_path}")
+        run_development_evaluation(args.config)
         return
-    elif args.command == "evaluate-nested":
-        from src.nested_evaluation import run_nested_evaluation
-        print(f"Nested temporal CV results: {run_nested_evaluation(args.config)}")
+    elif args.command == "evaluate-customers":
+        run_customer_sensitivity(args.config)
         return
-    elif args.command == "evaluate-temporal":
-        report_path = run_temporal_evaluation(args.config)
-        print(f"Temporal CV results: {report_path}")
+    elif args.command == "compare-classifiers":
+        print(compare_classifiers(args.config)["adopt_numeric"])
+        return
+    elif args.command == "analyze-business":
+        evaluate_business_groups(args.config)
+        return
+    elif args.command == "assess-noise":
+        assess_noise(args.config)
         return
     elif args.command == "train":
         train_selected_models(args.config)
@@ -70,4 +75,5 @@ def main() -> None:
 
 
 if __name__ == "__main__":
-    main()
+    with threadpool_limits(limits=1):
+        main()

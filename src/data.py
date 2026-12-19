@@ -4,6 +4,8 @@ from pathlib import Path
 import pandas as pd
 import yaml
 
+from .features import engineer_features
+
 from .preprocessing import (
     clean_dataset,
     merge_with_clientes,
@@ -16,8 +18,7 @@ logger = logging.getLogger(__name__)
 
 
 def clean_csv_files(config_path: Path) -> dict[Path, int]:
-    with config_path.open(encoding="utf-8") as config_file:
-        config = yaml.safe_load(config_file)
+    config = load_config(config_path)
 
     data = config["data"]
     cleaning = config["cleaning"]
@@ -74,9 +75,8 @@ def clean_csv_files(config_path: Path) -> dict[Path, int]:
     if outputs & input_paths:
         raise ValueError("Cleaning output paths overlap with input paths.")
 
-    id_types = {column: "string" for column in (id_column, data["customer_id_column"])}
-    train = pd.read_csv(train_path, dtype=id_types, keep_default_na=False, na_values=[""])
-    test = pd.read_csv(test_path, dtype=id_types, keep_default_na=False, na_values=[""])
+    train = read_purchase_csv(train_path, config)
+    test = read_purchase_csv(test_path, config)
     if cleaning["drop_exact_train_duplicates"]:
         train = train.drop_duplicates()
 
@@ -84,54 +84,14 @@ def clean_csv_files(config_path: Path) -> dict[Path, int]:
     if required_purchase_fields:
         train = train.dropna(subset=required_purchase_fields, how="all")
 
-    cleaned_clients = None
-    if customers_path is not None and customers_path.exists():
-        customer_id_column = data["customer_id_column"]
-        customers = pd.read_csv(
-            customers_path,
-            dtype={customer_id_column: "string"},
-        )
-        cleaned_clients = preprocess_customer_dataset(
-            customers,
-            {
-                **cleaning,
-                "customer_id_column": customer_id_column,
-            },
-        )
-        train = merge_with_clientes(
-            train,
-            cleaned_clients,
-            customer_id_column,
-            duplicate_policy=cleaning.get("customer_duplicate_policy", "error"),
-            drop_exact_duplicate_rows=cleaning.get(
-                "drop_exact_duplicate_customer_rows", True
-            ),
-        )
-        test = merge_with_clientes(
-            test,
-            cleaned_clients,
-            customer_id_column,
-            duplicate_policy=cleaning.get("customer_duplicate_policy", "error"),
-            drop_exact_duplicate_rows=cleaning.get(
-                "drop_exact_duplicate_customer_rows", True
-            ),
-        )
-    elif customers_path is not None and data.get("use_customers", False):
-        raise FileNotFoundError(
-            f"Customer dataset is required but was not found: {customers_path}"
-        )
-    elif customers_path is not None:
-        logger.info(
-            "Customer dataset not found; skipping optional input: %s",
-            customers_path,
-        )
+    cleaned_clients = load_customers(config)
 
     train_audit = {}
     test_audit = {}
 
     cleaned_files = {
-        train_output: clean_dataset(train, cleaning, audit=train_audit),
-        test_output: clean_dataset(test, cleaning, audit=test_audit),
+        train_output: prepare_purchases(train, config, cleaned_clients, audit=train_audit),
+        test_output: prepare_purchases(test, config, cleaned_clients, audit=test_audit),
     }
     if cleaned_clients is not None:
         cleaned_files[customers_output] = cleaned_clients
@@ -155,3 +115,78 @@ def clean_csv_files(config_path: Path) -> dict[Path, int]:
     )
 
     return {path: len(frame) for path, frame in cleaned_files.items()}
+
+
+def load_config(config_path: Path) -> dict:
+    """Load the unchanged project YAML format."""
+    config = yaml.safe_load(Path(config_path).read_text(encoding="utf-8"))
+    if not isinstance(config, dict):
+        raise ValueError(f"Configuration must be a YAML mapping: {config_path}")
+    return config
+
+
+def engineer_feature_csvs(config_path: Path) -> dict[Path, int]:
+    config = load_config(config_path)
+
+    data = config["data"]
+    cleaning = config["cleaning"]
+    feature_config = config.get("feature_engineering", {})
+    train_input = PROJECT_ROOT / cleaning["train_output_path"]
+    test_input = PROJECT_ROOT / cleaning["test_output_path"]
+    train_output = (
+        PROJECT_ROOT
+        / feature_config.get("train_output_path", "data/processed/train_featured.csv")
+    )
+    test_output = (
+        PROJECT_ROOT
+        / feature_config.get("test_output_path", "data/processed/test_featured.csv")
+    )
+
+    train = read_purchase_csv(train_input, config)
+    test = read_purchase_csv(test_input, config)
+
+    output_frames = {
+        train_output: engineer_features(train),
+        test_output: engineer_features(test),
+    }
+    for path, frame in output_frames.items():
+        path.parent.mkdir(parents=True, exist_ok=True)
+        frame.to_csv(path, index=False)
+
+    return {path: len(frame) for path, frame in output_frames.items()}
+
+
+def read_purchase_csv(path, config):
+    """Keep the existing string-ID and empty-token policy, including CSV round trips."""
+    fields = config["data"]
+    return pd.read_csv(path, dtype={fields["id_column"]: "string", fields["customer_id_column"]: "string"},
+                       keep_default_na=False, na_values=[""])
+
+
+def load_customers(config):
+    """The customer file remains optional unless use_customers requires it."""
+    data, cleaning = config["data"], config["cleaning"]
+    path = PROJECT_ROOT / data["customers_path"] if data.get("customers_path") else None
+    if path is not None and path.exists():
+        column = data["customer_id_column"]
+        customers = pd.read_csv(path, dtype={column: "string"})
+        return preprocess_customer_dataset(customers, {**cleaning, "customer_id_column": column})
+    if path is not None and data.get("use_customers", False):
+        raise FileNotFoundError(f"Customer dataset is required but was not found: {path}")
+    if path is not None:
+        logger.info("Customer dataset not found; skipping optional input: %s", path)
+    return None
+
+
+def prepare_purchases(frame, config, customers, *, audit=None, join_before_cleaning=True):
+    """Share cleaning/joining while preserving the original batch and single-row order."""
+    cleaning = config["cleaning"]
+    def join(rows):
+        if customers is None:
+            return rows
+        return merge_with_clientes(rows, customers, customer_id_column=config["data"]["customer_id_column"],
+                                   duplicate_policy=cleaning.get("customer_duplicate_policy", "error"),
+                                   drop_exact_duplicate_rows=cleaning.get("drop_exact_duplicate_customer_rows", True))
+    if join_before_cleaning:
+        return clean_dataset(join(frame), cleaning, audit=audit)
+    return join(clean_dataset(frame, cleaning, audit=audit))

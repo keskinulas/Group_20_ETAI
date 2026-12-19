@@ -1,0 +1,157 @@
+{
+  "protocol": "Customer-grouped sensitivity, not chronological assessment or model selection.",
+  "results": {
+    "Classification": {
+      "model": {
+        "model": "Logistic Regression",
+        "features": "All engineered",
+        "scaler": "PowerTransformer",
+        "one_hot_min_frequency": 5,
+        "parameters": {
+          "model__C": 0.1,
+          "model__max_iter": 2000
+        },
+        "threshold": 0.41
+      },
+      "folds": [
+        {
+          "fold": 1,
+          "train_rows": 5175,
+          "validation_rows": 1294,
+          "rows": 1294,
+          "roc_auc": 0.8102427965769019,
+          "average_precision": 0.8751293165725722,
+          "f1": 0.779874213836478,
+          "groups": 120
+        },
+        {
+          "fold": 2,
+          "train_rows": 5175,
+          "validation_rows": 1294,
+          "rows": 1294,
+          "roc_auc": 0.8031833448582436,
+          "average_precision": 0.8729605326203353,
+          "f1": 0.7720634920634921,
+          "groups": 121
+        },
+        {
+          "fold": 3,
+          "train_rows": 5175,
+          "validation_rows": 1294,
+          "rows": 1294,
+          "roc_auc": 0.7564630668131275,
+          "average_precision": 0.795063138026456,
+          "f1": 0.7267869071476286,
+          "groups": 122
+        },
+        {
+          "fold": 4,
+          "train_rows": 5175,
+          "validation_rows": 1294,
+          "rows": 1294,
+          "roc_auc": 0.7421589369224955,
+          "average_precision": 0.78283696669201,
+          "f1": 0.7210526315789474,
+          "groups": 122
+        },
+        {
+          "fold": 5,
+          "train_rows": 5176,
+          "validation_rows": 1293,
+          "rows": 1293,
+          "roc_auc": 0.7930264348562738,
+          "average_precision": 0.812337185483182,
+          "f1": 0.7581967213114754,
+          "groups": 122
+        }
+      ],
+      "mean": {
+        "roc_auc": 0.7810149160054085,
+        "average_precision": 0.8276654278789112,
+        "f1": 0.7515947931876044
+      }
+    },
+    "Regression": {
+      "model": {
+        "model": "Extra Trees",
+        "features": "Pace and regularity",
+        "parameters": {
+          "model__max_features": 0.75,
+          "model__min_samples_leaf": 5
+        }
+      },
+      "folds": [
+        {
+          "fold": 1,
+          "train_rows": 2740,
+          "validation_rows": 685,
+          "rows": 685,
+          "rmse": 2089.74727997767,
+          "mae": 1485.7064018397555,
+          "r2": -0.08230956007775014,
+          "groups": 59,
+          "target_sum": 1184375.29,
+          "target_mean": 1729.0150218978104,
+          "largest_customer_share_pct": 54.79792895712979
+        },
+        {
+          "fold": 2,
+          "train_rows": 2740,
+          "validation_rows": 685,
+          "rows": 685,
+          "rmse": 2154.3845378714227,
+          "mae": 1374.0107405034998,
+          "r2": 0.5648336676381864,
+          "groups": 60,
+          "target_sum": 1864566.31,
+          "target_mean": 2721.9946131386864,
+          "largest_customer_share_pct": 69.21073512263557
+        },
+        {
+          "fold": 3,
+          "train_rows": 2740,
+          "validation_rows": 685,
+          "rows": 685,
+          "rmse": 2103.863524727905,
+          "mae": 1323.6125912006496,
+          "r2": 0.2987080530503884,
+          "groups": 62,
+          "target_sum": 1331270.05,
+          "target_mean": 1943.4599270072993,
+          "largest_customer_share_pct": 33.90417518969949
+        },
+        {
+          "fold": 4,
+          "train_rows": 2740,
+          "validation_rows": 685,
+          "rows": 685,
+          "rmse": 1422.0666200080032,
+          "mae": 1003.8459883644392,
+          "r2": 0.06236609597808962,
+          "groups": 62,
+          "target_sum": 872124.29,
+          "target_mean": 1273.1741459854015,
+          "largest_customer_share_pct": 17.5863522847185
+        },
+        {
+          "fold": 5,
+          "train_rows": 2740,
+          "validation_rows": 685,
+          "rows": 685,
+          "rmse": 2347.4927566513566,
+          "mae": 1252.6480165217015,
+          "r2": 0.3719178581982351,
+          "groups": 63,
+          "target_sum": 1328909.9600000002,
+          "target_mean": 1940.0145401459856,
+          "largest_customer_share_pct": 31.428154094051635
+        }
+      ],
+      "mean": {
+        "rmse": 2023.5109438472714,
+        "mae": 1287.9647476860093,
+        "r2": 0.24310322295742987
+      }
+    }
+  }
+}

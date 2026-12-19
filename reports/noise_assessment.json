@@ -1,0 +1,93 @@
+{
+  "protocol": "Fixed probes, identical temporal folds; positive AUC or negative RMSE change favors noise.",
+  "results": [
+    {
+      "task": "Classification",
+      "variant": "Without noise",
+      "period": "2021-07-31",
+      "metric": "ROC AUC",
+      "value": 0.8185112719632204
+    },
+    {
+      "task": "Classification",
+      "variant": "Without noise",
+      "period": "2022-07-13",
+      "metric": "ROC AUC",
+      "value": 0.7625598548038307
+    },
+    {
+      "task": "Classification",
+      "variant": "Without noise",
+      "period": "2023-06-17",
+      "metric": "ROC AUC",
+      "value": 0.7962404989522498
+    },
+    {
+      "task": "Classification",
+      "variant": "With noise",
+      "period": "2021-07-31",
+      "metric": "ROC AUC",
+      "value": 0.814607770377724
+    },
+    {
+      "task": "Classification",
+      "variant": "With noise",
+      "period": "2022-07-13",
+      "metric": "ROC AUC",
+      "value": 0.7651471269694161
+    },
+    {
+      "task": "Classification",
+      "variant": "With noise",
+      "period": "2023-06-17",
+      "metric": "ROC AUC",
+      "value": 0.7984252749569121
+    },
+    {
+      "task": "Regression",
+      "variant": "Without noise",
+      "period": "2021-07-31",
+      "metric": "RMSE",
+      "value": 2544.9113988385507
+    },
+    {
+      "task": "Regression",
+      "variant": "Without noise",
+      "period": "2022-07-13",
+      "metric": "RMSE",
+      "value": 1635.3147804088183
+    },
+    {
+      "task": "Regression",
+      "variant": "Without noise",
+      "period": "2023-06-17",
+      "metric": "RMSE",
+      "value": 2367.215555429456
+    },
+    {
+      "task": "Regression",
+      "variant": "With noise",
+      "period": "2021-07-31",
+      "metric": "RMSE",
+      "value": 2528.1632599522222
+    },
+    {
+      "task": "Regression",
+      "variant": "With noise",
+      "period": "2022-07-13",
+      "metric": "RMSE",
+      "value": 1656.6780784187665
+    },
+    {
+      "task": "Regression",
+      "variant": "With noise",
+      "period": "2023-06-17",
+      "metric": "RMSE",
+      "value": 2387.4162732395434
+    }
+  ],
+  "discussion": [
+    "Compare changes in every period. A small average gain does not establish stable signal.",
+    "This ablation assesses fixed Random Forest probes, not every possible model or an independent test."
+  ]
+}

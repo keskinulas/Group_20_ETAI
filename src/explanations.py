@@ -1,6 +1,9 @@
 """Diagnostics for the retained logistic and Extra Trees pipelines."""
+from typing import Any
+
 import numpy as np
 from sklearn.metrics import get_scorer
+from sklearn.inspection import permutation_importance
 
 
 def feature_groups(columns):
@@ -13,7 +16,8 @@ def feature_groups(columns):
         elif col in ("commercial_region_mean", "municipality_mean", "relative_spend",
                       "postal_area", "municipality", "country_or_region", "commercial_region"):
             group = "geography"
-        elif col in ("purchase_month", "purchase_dayofweek", "purchase_quarter"):
+        elif col in ("purchase_month", "purchase_dayofweek", "purchase_quarter",
+                     "month_sin", "month_cos", "dow_sin", "dow_cos"):
             group = "calendar"
         elif col.startswith(("prior_", "historical_", "days_since_", "customer_tenure",
                              "relative_", "reorder_", "purchase_count_per_", "spend_per_",
@@ -101,3 +105,71 @@ def local_shap(model, task, background, row, seed):
     rows.sort(key=lambda r: abs(r["shap_value"]), reverse=True)
     return dict(method=type(explainer).__name__, prediction=prediction, scale=scale,
                 base_value=base, explained_output=output, top_features=rows[:20], all_features=rows)
+
+
+def explain_fitted_models(classifier, regressor, train, purchase, config, model_inputs, target_values):
+    """Calculate the unchanged training-row permutation and local SHAP diagnostics."""
+    global_rows = []
+    grouped_rows = []
+    local_explanations: dict[str, Any] = {
+        "method": "SHAP",
+        "ID": purchase.iloc[0].get(config["data"]["id_column"]),
+        "models": {},
+    }
+    for task, artifact in (
+        ("Classification", classifier),
+        ("Regression", regressor),
+    ):
+        inputs = model_inputs(train, artifact)
+        if task == "Classification":
+            target = target_values(
+                train, config["data"]["classification_target"]
+            )
+            valid = target.notna()
+            y = target.loc[valid].astype(int)
+        else:
+            labels = target_values(
+                train, config["data"]["classification_target"]
+            )
+            target = target_values(train, config["data"]["regression_target"])
+            valid = labels.eq(1) & target.notna()
+            y = target.loc[valid]
+        inputs = inputs.loc[valid]
+        local_inputs = model_inputs(purchase, artifact)
+        model = artifact["pipeline"]
+        importance = permutation_importance(
+            model,
+            inputs,
+            y,
+            scoring="roc_auc" if task == "Classification" else "neg_mean_absolute_error",
+            n_repeats=5,
+            random_state=int(config["seed"]),
+            n_jobs=1,
+        )
+        metric = "roc_auc" if task == "Classification" else "negative_mae"
+        global_rows.extend(
+            {
+                "task": task,
+                "feature": feature,
+                "importance_mean": float(mean),
+                "importance_std": float(std),
+                "importance_metric": metric,
+            }
+            for feature, mean, std in zip(
+                inputs.columns,
+                importance.importances_mean,
+                importance.importances_std,
+            )
+        )
+
+        local_explanations["models"][task] = local_shap(
+            model, task, inputs, local_inputs, int(config["seed"])
+        )
+        scoring = "roc_auc" if task == "Classification" else "neg_mean_absolute_error"
+        grouped_rows.extend(
+            dict(task=task, **row) for row in grouped_importance(
+                model, inputs, y, scoring, int(config["seed"])
+            )
+        )
+
+    return global_rows, grouped_rows, local_explanations

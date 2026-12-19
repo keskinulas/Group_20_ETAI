@@ -1,0 +1,372 @@
+{
+  "periods": [
+    {
+      "Start": "2021-07-31",
+      "End (exclusive)": "2022-07-13",
+      "Train": 3709,
+      "Validation": 646,
+      "Validation spend": 344
+    },
+    {
+      "Start": "2022-07-13",
+      "End (exclusive)": "2023-06-17",
+      "Train": 4424,
+      "Validation": 644,
+      "Validation spend": 301
+    },
+    {
+      "Start": "2023-06-17",
+      "End (exclusive)": "2025-02-16",
+      "Train": 5024,
+      "Validation": 1298,
+      "Validation spend": 694
+    }
+  ],
+  "results": {
+    "retained": {
+      "features": [
+        "Total a Pagar",
+        "Total Bruto",
+        "Total Liquido",
+        "Total Imp_",
+        "Total Portes",
+        "Total Desc_ Global",
+        "Total Desc_ Linha",
+        "Custo",
+        "N_ Detalhes",
+        "invoice_count_current_purchase",
+        "days_since_previous_purchase",
+        "customer_tenure_days",
+        "prior_purchase_count",
+        "prior_total_spend",
+        "prior_mean_purchase_value",
+        "prior_std_purchase_value",
+        "prior_min_purchase_value",
+        "prior_max_purchase_value",
+        "prior_mean_gap_days",
+        "prior_std_gap_days",
+        "purchase_count_30d",
+        "spend_30d",
+        "purchase_count_90d",
+        "spend_90d",
+        "purchase_count_180d",
+        "spend_180d",
+        "purchase_count_365d",
+        "spend_365d",
+        "payment_type",
+        "salesperson",
+        "commercial_zone",
+        "transport_method",
+        "warehouse",
+        "document_series",
+        "postal_area",
+        "municipality",
+        "country_or_region",
+        "commercial_region",
+        "spend_90d_share_of_365d",
+        "purchase_count_90d_share_of_365d",
+        "spend_365d_share_of_lifetime",
+        "purchase_count_365d_share_of_lifetime",
+        "avg_ticket_90d",
+        "avg_ticket_365d",
+        "spend_30_to_90d",
+        "spend_90_to_180d",
+        "spend_180_to_365d",
+        "purchase_count_30_to_90d",
+        "purchase_count_90_to_180d",
+        "purchase_count_180_to_365d",
+        "has_gap_history",
+        "relative_recency_ratio",
+        "reorder_cadence_volatility",
+        "purchase_count_per_tenure_day",
+        "spend_per_tenure_day",
+        "liquido_vs_historical_mean",
+        "payable_vs_historical_mean",
+        "liquido_vs_historical_max",
+        "historical_ticket_range",
+        "historical_ticket_dispersion",
+        "discount_incidence",
+        "tax_shipping_incidence",
+        "order_margin",
+        "avg_value_per_line",
+        "line_items_per_invoice",
+        "month_sin",
+        "month_cos",
+        "dow_sin",
+        "dow_cos"
+      ],
+      "threshold": 0.41,
+      "temporal": {
+        "folds": [
+          {
+            "fold": 1,
+            "train_rows": 3709,
+            "validation_rows": 646,
+            "rows": 646,
+            "roc_auc": 0.8375275895636752,
+            "f1": 0.7596899224806202,
+            "precision": 0.6885245901639344,
+            "recall": 0.8472622478386167
+          },
+          {
+            "fold": 2,
+            "train_rows": 4424,
+            "validation_rows": 644,
+            "rows": 644,
+            "roc_auc": 0.7686032591906086,
+            "f1": 0.6978851963746223,
+            "precision": 0.66,
+            "recall": 0.7403846153846154
+          },
+          {
+            "fold": 3,
+            "train_rows": 5024,
+            "validation_rows": 1298,
+            "rows": 1298,
+            "roc_auc": 0.7986187057496064,
+            "f1": 0.7812879708383961,
+            "precision": 0.7450753186558516,
+            "recall": 0.8212005108556832
+          }
+        ],
+        "mean": {
+          "roc_auc": 0.8015831848346301,
+          "f1": 0.7462876965645462,
+          "precision": 0.697866636273262,
+          "recall": 0.8029491246929717
+        }
+      },
+      "customer_grouped": {
+        "folds": [
+          {
+            "fold": 1,
+            "train_rows": 5175,
+            "validation_rows": 1294,
+            "rows": 1294,
+            "roc_auc": 0.8102427965769019,
+            "f1": 0.779874213836478,
+            "precision": 0.7398568019093079,
+            "recall": 0.824468085106383,
+            "groups": 120
+          },
+          {
+            "fold": 2,
+            "train_rows": 5175,
+            "validation_rows": 1294,
+            "rows": 1294,
+            "roc_auc": 0.8031833448582436,
+            "f1": 0.7720634920634921,
+            "precision": 0.749691738594328,
+            "recall": 0.7958115183246073,
+            "groups": 121
+          },
+          {
+            "fold": 3,
+            "train_rows": 5175,
+            "validation_rows": 1294,
+            "rows": 1294,
+            "roc_auc": 0.7564630668131275,
+            "f1": 0.7267869071476286,
+            "precision": 0.6877370417193426,
+            "recall": 0.7705382436260623,
+            "groups": 122
+          },
+          {
+            "fold": 4,
+            "train_rows": 5175,
+            "validation_rows": 1294,
+            "rows": 1294,
+            "roc_auc": 0.7421589369224955,
+            "f1": 0.7210526315789474,
+            "precision": 0.6707466340269278,
+            "recall": 0.7795163584637269,
+            "groups": 122
+          },
+          {
+            "fold": 5,
+            "train_rows": 5176,
+            "validation_rows": 1293,
+            "rows": 1293,
+            "roc_auc": 0.7930264348562738,
+            "f1": 0.7581967213114754,
+            "precision": 0.72265625,
+            "recall": 0.7974137931034483,
+            "groups": 122
+          }
+        ],
+        "mean": {
+          "roc_auc": 0.7810149160054085,
+          "f1": 0.7515947931876044,
+          "precision": 0.7141376932499812,
+          "recall": 0.7935495997248456
+        }
+      }
+    },
+    "numeric": {
+      "features": [
+        "Total a Pagar",
+        "days_since_previous_purchase",
+        "prior_purchase_count",
+        "prior_mean_purchase_value",
+        "purchase_count_90d",
+        "spend_90d",
+        "purchase_count_90d_to_365d",
+        "purchase_count_365d_to_prior",
+        "spend_90d_to_180d",
+        "spend_180d_to_prior",
+        "prior_spend_per_purchase",
+        "current_total_per_detail",
+        "net_to_gross_total",
+        "payable_to_net_total",
+        "relative_gap_variability",
+        "prior_spend_per_tenure_day",
+        "has_gap_history"
+      ],
+      "threshold": 0.45,
+      "temporal": {
+        "folds": [
+          {
+            "fold": 1,
+            "train_rows": 3709,
+            "validation_rows": 646,
+            "rows": 646,
+            "roc_auc": 0.827070060624753,
+            "f1": 0.7671232876712328,
+            "precision": 0.6754385964912281,
+            "recall": 0.8876080691642652
+          },
+          {
+            "fold": 2,
+            "train_rows": 4424,
+            "validation_rows": 644,
+            "rows": 644,
+            "roc_auc": 0.7846385542168675,
+            "f1": 0.7186147186147186,
+            "precision": 0.6535433070866141,
+            "recall": 0.7980769230769231
+          },
+          {
+            "fold": 3,
+            "train_rows": 5024,
+            "validation_rows": 1298,
+            "rows": 1298,
+            "roc_auc": 0.7997842502696872,
+            "f1": 0.7848699763593381,
+            "precision": 0.7304730473047305,
+            "recall": 0.8480204342273308
+          }
+        ],
+        "mean": {
+          "roc_auc": 0.8038309550371027,
+          "f1": 0.7568693275484298,
+          "precision": 0.6864849836275241,
+          "recall": 0.8445684754895063
+        }
+      },
+      "customer_grouped": {
+        "folds": [
+          {
+            "fold": 1,
+            "train_rows": 5175,
+            "validation_rows": 1294,
+            "rows": 1294,
+            "roc_auc": 0.7960395893852554,
+            "f1": 0.762778505897772,
+            "precision": 0.751937984496124,
+            "recall": 0.773936170212766,
+            "groups": 120
+          },
+          {
+            "fold": 2,
+            "train_rows": 5175,
+            "validation_rows": 1294,
+            "rows": 1294,
+            "roc_auc": 0.7953496987059172,
+            "f1": 0.7655440414507773,
+            "precision": 0.7576923076923077,
+            "recall": 0.7735602094240838,
+            "groups": 121
+          },
+          {
+            "fold": 3,
+            "train_rows": 5175,
+            "validation_rows": 1294,
+            "rows": 1294,
+            "roc_auc": 0.7649279258445587,
+            "f1": 0.7299864314789688,
+            "precision": 0.7005208333333334,
+            "recall": 0.7620396600566572,
+            "groups": 122
+          },
+          {
+            "fold": 4,
+            "train_rows": 5175,
+            "validation_rows": 1294,
+            "rows": 1294,
+            "roc_auc": 0.7551706127714677,
+            "f1": 0.7291242362525459,
+            "precision": 0.6974025974025974,
+            "recall": 0.7638691322901849,
+            "groups": 122
+          },
+          {
+            "fold": 5,
+            "train_rows": 5176,
+            "validation_rows": 1293,
+            "rows": 1293,
+            "roc_auc": 0.7794985463717052,
+            "f1": 0.7394609536973048,
+            "precision": 0.7123834886817576,
+            "recall": 0.7686781609195402,
+            "groups": 122
+          }
+        ],
+        "mean": {
+          "roc_auc": 0.7781972746157809,
+          "f1": 0.7453788337554739,
+          "precision": 0.723987442321224,
+          "recall": 0.7684166665806463
+        }
+      }
+    }
+  },
+  "limitation": "Previously inspected development dates; not an independent test.",
+  "adopt_numeric": false,
+  "checks": {
+    "temporal_f1": {
+      "delta": 0.01058163098388365,
+      "minimum": -0.005,
+      "passed": true
+    },
+    "temporal_roc_auc": {
+      "delta": 0.0022477702024725765,
+      "minimum": -0.005,
+      "passed": true
+    },
+    "customer_grouped_f1": {
+      "delta": -0.006215959432130491,
+      "minimum": -0.005,
+      "passed": false
+    },
+    "customer_grouped_roc_auc": {
+      "delta": -0.00281764138962759,
+      "minimum": -0.005,
+      "passed": true
+    },
+    "temporal_period_1_f1": {
+      "delta": 0.007433365190612662,
+      "minimum": -0.02,
+      "passed": true
+    },
+    "temporal_period_2_f1": {
+      "delta": 0.020729522240096276,
+      "minimum": -0.02,
+      "passed": true
+    },
+    "temporal_period_3_f1": {
+      "delta": 0.003582005520942011,
+      "minimum": -0.02,
+      "passed": true
+    }
+  }
+}
