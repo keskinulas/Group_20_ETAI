@@ -205,24 +205,76 @@
     "numeric": {
       "features": [
         "Total a Pagar",
+        "Total Bruto",
+        "Total Liquido",
+        "Total Imp_",
+        "Total Portes",
+        "Total Desc_ Global",
+        "Total Desc_ Linha",
+        "Custo",
+        "N_ Detalhes",
+        "invoice_count_current_purchase",
         "days_since_previous_purchase",
+        "customer_tenure_days",
         "prior_purchase_count",
+        "prior_total_spend",
         "prior_mean_purchase_value",
+        "prior_std_purchase_value",
+        "prior_min_purchase_value",
+        "prior_max_purchase_value",
+        "prior_mean_gap_days",
+        "prior_std_gap_days",
+        "purchase_count_30d",
+        "spend_30d",
         "purchase_count_90d",
         "spend_90d",
-        "purchase_count_90d_to_365d",
-        "purchase_count_365d_to_prior",
-        "spend_90d_to_180d",
-        "spend_180d_to_prior",
-        "prior_spend_per_purchase",
-        "current_total_per_detail",
-        "net_to_gross_total",
-        "payable_to_net_total",
-        "relative_gap_variability",
-        "prior_spend_per_tenure_day",
-        "has_gap_history"
+        "purchase_count_180d",
+        "spend_180d",
+        "purchase_count_365d",
+        "spend_365d",
+        "payment_type",
+        "salesperson",
+        "commercial_zone",
+        "transport_method",
+        "warehouse",
+        "document_series",
+        "postal_area",
+        "municipality",
+        "country_or_region",
+        "commercial_region",
+        "spend_90d_share_of_365d",
+        "purchase_count_90d_share_of_365d",
+        "spend_365d_share_of_lifetime",
+        "purchase_count_365d_share_of_lifetime",
+        "avg_ticket_90d",
+        "avg_ticket_365d",
+        "spend_30_to_90d",
+        "spend_90_to_180d",
+        "spend_180_to_365d",
+        "purchase_count_30_to_90d",
+        "purchase_count_90_to_180d",
+        "purchase_count_180_to_365d",
+        "has_gap_history",
+        "relative_recency_ratio",
+        "reorder_cadence_volatility",
+        "purchase_count_per_tenure_day",
+        "spend_per_tenure_day",
+        "liquido_vs_historical_mean",
+        "payable_vs_historical_mean",
+        "liquido_vs_historical_max",
+        "historical_ticket_range",
+        "historical_ticket_dispersion",
+        "discount_incidence",
+        "tax_shipping_incidence",
+        "order_margin",
+        "avg_value_per_line",
+        "line_items_per_invoice",
+        "month_sin",
+        "month_cos",
+        "dow_sin",
+        "dow_cos"
       ],
-      "threshold": 0.45,
+      "threshold": 0.35,
       "temporal": {
         "folds": [
           {
@@ -230,37 +282,37 @@
             "train_rows": 3709,
             "validation_rows": 646,
             "rows": 646,
-            "roc_auc": 0.827070060624753,
-            "f1": 0.7671232876712328,
-            "precision": 0.6754385964912281,
-            "recall": 0.8876080691642652
+            "roc_auc": 0.8374890364615961,
+            "f1": 0.7527405602923264,
+            "precision": 0.6518987341772152,
+            "recall": 0.8904899135446686
           },
           {
             "fold": 2,
             "train_rows": 4424,
             "validation_rows": 644,
             "rows": 644,
-            "roc_auc": 0.7846385542168675,
-            "f1": 0.7186147186147186,
-            "precision": 0.6535433070866141,
-            "recall": 0.7980769230769231
+            "roc_auc": 0.7686032591906086,
+            "f1": 0.702928870292887,
+            "precision": 0.6222222222222222,
+            "recall": 0.8076923076923077
           },
           {
             "fold": 3,
             "train_rows": 5024,
             "validation_rows": 1298,
             "rows": 1298,
-            "roc_auc": 0.7997842502696872,
-            "f1": 0.7848699763593381,
-            "precision": 0.7304730473047305,
-            "recall": 0.8480204342273308
+            "roc_auc": 0.7987104613820382,
+            "f1": 0.7880870561282932,
+            "precision": 0.7144340602284528,
+            "recall": 0.8786717752234994
           }
         ],
         "mean": {
-          "roc_auc": 0.8038309550371027,
-          "f1": 0.7568693275484298,
-          "precision": 0.6864849836275241,
-          "recall": 0.8445684754895063
+          "roc_auc": 0.8016009190114143,
+          "f1": 0.7479188289045022,
+          "precision": 0.6628516722092966,
+          "recall": 0.858951332153492
         }
       },
       "customer_grouped": {
@@ -270,10 +322,10 @@
             "train_rows": 5175,
             "validation_rows": 1294,
             "rows": 1294,
-            "roc_auc": 0.7960395893852554,
-            "f1": 0.762778505897772,
-            "precision": 0.751937984496124,
-            "recall": 0.773936170212766,
+            "roc_auc": 0.810196180419251,
+            "f1": 0.7700534759358288,
+            "precision": 0.6960257787325457,
+            "recall": 0.8617021276595744,
             "groups": 120
           },
           {
@@ -281,10 +333,10 @@
             "train_rows": 5175,
             "validation_rows": 1294,
             "rows": 1294,
-            "roc_auc": 0.7953496987059172,
-            "f1": 0.7655440414507773,
-            "precision": 0.7576923076923077,
-            "recall": 0.7735602094240838,
+            "roc_auc": 0.8031833448582436,
+            "f1": 0.7759952465834818,
+            "precision": 0.7105549510337323,
+            "recall": 0.8547120418848168,
             "groups": 121
           },
           {
@@ -292,10 +344,10 @@
             "train_rows": 5175,
             "validation_rows": 1294,
             "rows": 1294,
-            "roc_auc": 0.7649279258445587,
-            "f1": 0.7299864314789688,
-            "precision": 0.7005208333333334,
-            "recall": 0.7620396600566572,
+            "roc_auc": 0.7564630668131275,
+            "f1": 0.7277227722772277,
+            "precision": 0.6461538461538462,
+            "recall": 0.8328611898016998,
             "groups": 122
           },
           {
@@ -303,10 +355,10 @@
             "train_rows": 5175,
             "validation_rows": 1294,
             "rows": 1294,
-            "roc_auc": 0.7551706127714677,
-            "f1": 0.7291242362525459,
-            "precision": 0.6974025974025974,
-            "recall": 0.7638691322901849,
+            "roc_auc": 0.7422142955137879,
+            "f1": 0.7301980198019802,
+            "precision": 0.6462212486308871,
+            "recall": 0.8392603129445235,
             "groups": 122
           },
           {
@@ -314,57 +366,57 @@
             "train_rows": 5176,
             "validation_rows": 1293,
             "rows": 1293,
-            "roc_auc": 0.7794985463717052,
-            "f1": 0.7394609536973048,
-            "precision": 0.7123834886817576,
-            "recall": 0.7686781609195402,
+            "roc_auc": 0.7930264348562738,
+            "f1": 0.7490494296577946,
+            "precision": 0.6700680272108843,
+            "recall": 0.8491379310344828,
             "groups": 122
           }
         ],
         "mean": {
-          "roc_auc": 0.7781972746157809,
-          "f1": 0.7453788337554739,
-          "precision": 0.723987442321224,
-          "recall": 0.7684166665806463
+          "roc_auc": 0.7810166644921368,
+          "f1": 0.7506037888512627,
+          "precision": 0.6738047703523791,
+          "recall": 0.8475347206650194
         }
       }
     }
   },
   "limitation": "Previously inspected development dates; not an independent test.",
-  "adopt_numeric": false,
+  "adopt_numeric": true,
   "checks": {
     "temporal_f1": {
-      "delta": 0.008950498643927607,
+      "delta": 0.0,
       "minimum": -0.005,
       "passed": true
     },
     "temporal_roc_auc": {
-      "delta": 0.0022300360256883867,
+      "delta": 0.0,
       "minimum": -0.005,
       "passed": true
     },
     "customer_grouped_f1": {
-      "delta": -0.005224955095788797,
+      "delta": 0.0,
       "minimum": -0.005,
-      "passed": false
+      "passed": true
     },
     "customer_grouped_roc_auc": {
-      "delta": -0.00281764138962759,
+      "delta": 1.74848672829242e-06,
       "minimum": -0.005,
       "passed": true
     },
     "temporal_period_1_f1": {
-      "delta": 0.014382727378906446,
+      "delta": 0.0,
       "minimum": -0.02,
       "passed": true
     },
     "temporal_period_2_f1": {
-      "delta": 0.01568584832183162,
+      "delta": 0.0,
       "minimum": -0.02,
       "passed": true
     },
     "temporal_period_3_f1": {
-      "delta": -0.0032170797689551334,
+      "delta": 0.0,
       "minimum": -0.02,
       "passed": true
     }

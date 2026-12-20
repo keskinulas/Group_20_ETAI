@@ -1,8 +1,9 @@
 {
-  "base_commit": "40e4cc591e691f4dd6cfa47fb733f71ea554f755",
+  "base_commit": "4bebf2cd699b9c946edbd6a164fb466dc4623f78",
   "local_completion_changes": true,
   "environment": {
     "python": "3.12.10",
+    "platform": "Windows-11-10.0.26300-SP0",
     "packages": {
       "numpy": "2.5.5",
       "pandas": "2.3.3",
@@ -12,8 +13,8 @@
       "shap": "0.54.1"
     }
   },
-  "scientific_acceptance": "review_required_windows_customer_f1_margin",
-  "numeric_classifier_automatically_reverted": false,
+  "scientific_acceptance": "reverted_to_69_feature_035_reference",
+  "numeric_classifier_automatically_reverted": true,
   "files": {
     ".gitignore": "fff337cb1d7c26bd6dfe32d1c6842fcefb59d255894498725de373c54ff92ab5",
     "README.md": "0ca56436721f0c898fe56c7058d254db79557024b0c6bea3c4a3e4f2b7a48d16",
@@ -97,7 +98,7 @@
     "tests/test_temporal_evaluation.py": "e5be16d9a72c54926e4e4ea08016f4ef6799b6bdd8aa56f8554bbc44fbae1861",
     "tests/test_terminal.py": "9ccb24dd0d7c516ff409c8b8c7488ff6f87fbadc20922397b486ed49aaf4f50f"
   },
-  "kaggle_csv_sha256": "553bff7ebace762ecd68341df3b54a5b0cd952b446f9d8c6d3030e1f6960043e",
+  "kaggle_csv_sha256": "43554e22a4ab3ce9809b7d9c274814fe6460761cc7874673ffae5ca6f6098493",
   "external_kaggle_upload_verified": false,
   "external_repository_access_verified": false,
   "technical_validation": "44_tests_and_extracted_package_passed",

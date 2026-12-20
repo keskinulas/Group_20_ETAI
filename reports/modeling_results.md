@@ -40,7 +40,7 @@ Fixed retained selection; development results, not an independent test.
 
 | task | ROC AUC | Average precision | Accuracy | F1 | RMSE | MAE | R2 |
 | --- | --- | --- | --- | --- | --- | --- | --- |
-| Classification | 0.8038 | 0.8429 | 0.7091 | 0.7569 |  |  |  |
+| Classification | 0.8016 | 0.8435 | 0.6900 | 0.7479 |  |  |  |
 | Regression |  |  |  |  | 2150.0112 | 1247.6976 | 0.4818 |
 
 Full precision, per-fold values and configuration are in `modeling_results.json` and its metadata file.

@@ -4,11 +4,13 @@
     "Classification": {
       "model": {
         "model": "Logistic Regression",
-        "features": "All ratios",
+        "features": "All engineered",
+        "scaler": "PowerTransformer",
+        "one_hot_min_frequency": 5,
         "parameters": {
           "model__C": 0.1
         },
-        "threshold": 0.45
+        "threshold": 0.35
       },
       "folds": [
         {
@@ -16,9 +18,9 @@
           "train_rows": 5175,
           "validation_rows": 1294,
           "rows": 1294,
-          "roc_auc": 0.7960395893852554,
-          "average_precision": 0.8670173764401502,
-          "f1": 0.762778505897772,
+          "roc_auc": 0.810196180419251,
+          "average_precision": 0.8751018216688655,
+          "f1": 0.7700534759358288,
           "groups": 120
         },
         {
@@ -26,9 +28,9 @@
           "train_rows": 5175,
           "validation_rows": 1294,
           "rows": 1294,
-          "roc_auc": 0.7953496987059172,
-          "average_precision": 0.8666446430514587,
-          "f1": 0.7655440414507773,
+          "roc_auc": 0.8031833448582436,
+          "average_precision": 0.8729605326203353,
+          "f1": 0.7759952465834818,
           "groups": 121
         },
         {
@@ -36,9 +38,9 @@
           "train_rows": 5175,
           "validation_rows": 1294,
           "rows": 1294,
-          "roc_auc": 0.7649279258445587,
-          "average_precision": 0.8030325644673014,
-          "f1": 0.7299864314789688,
+          "roc_auc": 0.7564630668131275,
+          "average_precision": 0.795063138026456,
+          "f1": 0.7277227722772277,
           "groups": 122
         },
         {
@@ -46,9 +48,9 @@
           "train_rows": 5175,
           "validation_rows": 1294,
           "rows": 1294,
-          "roc_auc": 0.7551706127714677,
-          "average_precision": 0.793499191573116,
-          "f1": 0.7291242362525459,
+          "roc_auc": 0.7422142955137879,
+          "average_precision": 0.7829179390857741,
+          "f1": 0.7301980198019802,
           "groups": 122
         },
         {
@@ -56,16 +58,16 @@
           "train_rows": 5176,
           "validation_rows": 1293,
           "rows": 1293,
-          "roc_auc": 0.7794985463717052,
-          "average_precision": 0.8006111863032109,
-          "f1": 0.7394609536973048,
+          "roc_auc": 0.7930264348562738,
+          "average_precision": 0.812337185483182,
+          "f1": 0.7490494296577946,
           "groups": 122
         }
       ],
       "mean": {
-        "roc_auc": 0.7781972746157809,
-        "average_precision": 0.8261609923670475,
-        "f1": 0.7453788337554739
+        "roc_auc": 0.7810166644921368,
+        "average_precision": 0.8276761233769226,
+        "f1": 0.7506037888512627
       }
     },
     "Regression": {

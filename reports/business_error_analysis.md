@@ -8,18 +8,18 @@ Descriptive development results; not causal effects or independent performance.
 
 | task | period | group | rows | f1 | accuracy | rmse | mae |
 | --- | --- | --- | --- | --- | --- | --- | --- |
-| Classification | 2021-07-31 | No prior purchases | 42 | 0.3333 | 0.6190 |  |  |
-| Classification | 2021-07-31 | Established | 604 | 0.7805 | 0.7169 |  |  |
-| Classification | 2021-07-31 | High historical spend | 83 | 0.8993 | 0.8193 |  |  |
-| Classification | 2021-07-31 | Other historical spend | 563 | 0.7370 | 0.6945 |  |  |
-| Classification | 2022-07-13 | No prior purchases | 40 | 0.0000 | 0.8500 |  |  |
-| Classification | 2022-07-13 | Established | 604 | 0.7249 | 0.6871 |  |  |
+| Classification | 2021-07-31 | No prior purchases | 42 | 0.3243 | 0.4048 |  |  |
+| Classification | 2021-07-31 | Established | 604 | 0.7730 | 0.7053 |  |  |
+| Classification | 2021-07-31 | High historical spend | 83 | 0.8933 | 0.8072 |  |  |
+| Classification | 2021-07-31 | Other historical spend | 563 | 0.7213 | 0.6679 |  |  |
+| Classification | 2022-07-13 | No prior purchases | 40 | 0.3077 | 0.5500 |  |  |
+| Classification | 2022-07-13 | Established | 604 | 0.7178 | 0.6772 |  |  |
 | Classification | 2022-07-13 | High historical spend | 78 | 0.9296 | 0.8718 |  |  |
-| Classification | 2022-07-13 | Other historical spend | 566 | 0.6642 | 0.6731 |  |  |
-| Classification | 2023-06-17 | No prior purchases | 44 | 0.1538 | 0.7500 |  |  |
-| Classification | 2023-06-17 | Established | 1254 | 0.7898 | 0.7185 |  |  |
-| Classification | 2023-06-17 | High historical spend | 200 | 0.9171 | 0.8500 |  |  |
-| Classification | 2023-06-17 | Other historical spend | 1098 | 0.7489 | 0.6958 |  |  |
+| Classification | 2022-07-13 | Other historical spend | 566 | 0.6470 | 0.6413 |  |  |
+| Classification | 2023-06-17 | No prior purchases | 44 | 0.5625 | 0.6818 |  |  |
+| Classification | 2023-06-17 | Established | 1254 | 0.7923 | 0.7161 |  |  |
+| Classification | 2023-06-17 | High historical spend | 200 | 0.9091 | 0.8350 |  |  |
+| Classification | 2023-06-17 | Other historical spend | 1098 | 0.7563 | 0.6931 |  |  |
 | Regression | 2021-07-31 | No prior purchases | 8 |  |  | 1388.8939 | 1055.7985 |
 | Regression | 2021-07-31 | Established | 336 |  |  | 2308.0140 | 1374.3557 |
 | Regression | 2021-07-31 | High historical spend | 45 |  |  | 5162.8529 | 3802.2189 |

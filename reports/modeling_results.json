@@ -1,6 +1,6 @@
 {
   "status": "Fixed retained selection; development results, not an independent test.",
-  "training_file": "C:\\Users\\anton\\Desktop\\Mestrado\\Group_20_ETAI\\data\\processed\\train.csv",
+  "training_file": "C:\\Users\\mdz\\Desktop\\NOVAIMS\\Progetti\\ETAI_project\\Group_20_ETAI\\data\\processed\\train.csv",
   "periods": [
     {
       "Start": "2021-07-31",
@@ -47,11 +47,13 @@
   "selected": {
     "Classification": {
       "model": "Logistic Regression",
-      "features": "All ratios",
+      "features": "All engineered",
+      "scaler": "PowerTransformer",
+      "one_hot_min_frequency": 5,
       "parameters": {
         "model__C": 0.1
       },
-      "threshold": 0.45
+      "threshold": 0.35
     },
     "Regression": {
       "model": "Extra Trees",
@@ -135,31 +137,31 @@
       "folds": [
         {
           "Period": "2021-07-31",
-          "ROC AUC": 0.827070060624753,
-          "Average precision": 0.8688249253700919,
-          "Accuracy": 0.7105263157894737,
-          "F1": 0.7671232876712328
+          "ROC AUC": 0.8374890364615961,
+          "Average precision": 0.8801119360174677,
+          "Accuracy": 0.6857585139318886,
+          "F1": 0.7527405602923264
         },
         {
           "Period": "2022-07-13",
-          "ROC AUC": 0.7846385542168675,
-          "Average precision": 0.7934646609851923,
-          "Accuracy": 0.6972049689440993,
-          "F1": 0.7186147186147186
+          "ROC AUC": 0.7686032591906086,
+          "Average precision": 0.7822191710479073,
+          "Accuracy": 0.6692546583850931,
+          "F1": 0.702928870292887
         },
         {
           "Period": "2023-06-17",
-          "ROC AUC": 0.7997842502696872,
-          "Average precision": 0.8664928145585494,
-          "Accuracy": 0.7195685670261941,
-          "F1": 0.7848699763593381
+          "ROC AUC": 0.7987104613820382,
+          "Average precision": 0.8681149539662016,
+          "Accuracy": 0.7149460708782742,
+          "F1": 0.7880870561282932
         }
       ],
       "mean": {
-        "ROC AUC": 0.8038309550371027,
-        "Average precision": 0.842927466971278,
-        "Accuracy": 0.709099950586589,
-        "F1": 0.7568693275484298
+        "ROC AUC": 0.8016009190114143,
+        "Average precision": 0.8434820203438589,
+        "Accuracy": 0.6899864143984186,
+        "F1": 0.7479188289045022
       }
     },
     "Regression": {
