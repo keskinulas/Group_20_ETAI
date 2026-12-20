@@ -1,11 +1,11 @@
-# Initial compatible ranges; pin the validated environment before submission.
-numpy>=1.26,<3
-pandas>=2.2,<3
-scikit-learn>=1.5,<2
-PyYAML>=6.0,<7
-joblib>=1.4,<2
-matplotlib>=3.8,<4
-seaborn>=0.13,<0.14
-jupyterlab>=4.2,<5
-ipykernel>=6.29,<8
-shap>=0.46,<1
+# Direct dependencies for the pipeline and terminal notebook execution.
+numpy==2.5.5
+pandas==2.3.3
+scikit-learn==1.10.0
+PyYAML==6.0.4
+joblib==1.6.0
+threadpoolctl==3.8.0
+shap==0.54.1
+ipython==9.19.1
+ipykernel==7.4.0
+nbconvert==7.18.0
