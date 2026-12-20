@@ -3,13 +3,11 @@
 from copy import deepcopy
 import json
 from pathlib import Path
-import platform
 from typing import Any
 
 import joblib
 import numpy as np
 import pandas as pd
-import sklearn
 
 from .data import (PROJECT_ROOT, clean_csv_files, engineer_feature_csvs, load_config,
                    load_customers, prepare_purchases, read_purchase_csv)
@@ -114,21 +112,8 @@ def train_selected_models(config_path: Path) -> dict[str, Path]:
                 for column in inputs.columns
                 if column not in inputs.select_dtypes(include="number").columns
             ],
-            "target_column": (
-                classification_target
-                if task == "Classification"
-                else data["regression_target"]
-            ),
             "threshold": threshold,
-            "selected_model": deepcopy(selected[task]),
             "project_config": deepcopy(config),
-            "training_rows": int(fit_rows.sum()),
-            "runtime": {
-                "python": platform.python_version(),
-                "scikit_learn": sklearn.__version__,
-                "pandas": pd.__version__,
-                "numpy": np.__version__,
-            },
         }
         path = _artifact_path(config, task)
         path.parent.mkdir(parents=True, exist_ok=True)
@@ -156,9 +141,10 @@ def _load_artifact(config: dict[str, Any], task: str) -> dict[str, Any]:
         raise ValueError(f"Invalid or incompatible {task.lower()} model artifact: {path}")
     saved_config = artifact["project_config"]
     for section, keys in (
-        ("data", ("id_column", "customer_id_column", "classification_target", "regression_target")),
+        ("data", ("id_column", "customer_id_column", "date_column", "classification_target",
+                  "regression_target", "use_customers")),
         ("cleaning", None),
-        ("modeling", ("selected",)),
+        ("modeling", ("selected", "parameters")),
     ):
         expected = saved_config.get(section, {})
         current = config.get(section, {})
@@ -167,7 +153,6 @@ def _load_artifact(config: dict[str, Any], task: str) -> dict[str, Any]:
                 "train_output_path",
                 "test_output_path",
                 "customers_output_path",
-                "audit_report_path",
             }
             matches = (
                 {key: value for key, value in expected.items() if key not in output_keys}
@@ -330,10 +315,7 @@ def _read_single_purchase(input_path: Path, config: dict[str, Any]) -> pd.DataFr
     for column in required_sources - set(frame.columns):
         frame[column] = pd.NA
     customer_id_column = data["customer_id_column"]
-    path = PROJECT_ROOT / data["customers_path"] if data.get("customers_path") else None
-    should_load = (customer_id_column in frame or
-                   (path is not None and not path.exists() and data.get("use_customers", False)))
-    customers = load_customers(config) if should_load else None
+    customers = load_customers(config) if customer_id_column in frame else None
     if customers is not None:
         frame[customer_id_column] = frame[customer_id_column].astype("string")
     return prepare_purchases(frame, config, customers, join_before_cleaning=False)

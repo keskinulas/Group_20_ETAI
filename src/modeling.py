@@ -12,7 +12,7 @@ from sklearn.pipeline import Pipeline
 from sklearn.pipeline import make_pipeline as chain_pipeline
 from sklearn.preprocessing import PowerTransformer
 
-from .features import build_selected_features, core_ratio_features, make_feature_sets
+from .features import build_selected_features
 from sklearn.base import BaseEstimator, TransformerMixin
 from sklearn.compose import ColumnTransformer
 from sklearn.preprocessing import (FunctionTransformer, OneHotEncoder, QuantileTransformer, RobustScaler, StandardScaler)
@@ -121,11 +121,6 @@ def make_model(task, name, config):
     return Pipeline([*steps, ("model", estimator)])
 
 
-def make_models(task, config):
-    """The five-classifier/four-regressor comparison remains available."""
-    return {name: make_model(task, name, config) for name in config["modeling"]["candidates"][task]}
-
-
 def build_selected_model(purchases, task, config):
     """Return the configured feature matrix and unfitted selected pipeline."""
     choice = config["modeling"]["selected"][task]
@@ -139,7 +134,8 @@ def build_selected_model(purchases, task, config):
             numeric,
             categorical,
             choice["one_hot_min_frequency"],
-            LogisticRegression(random_state=config["seed"]),
+            LogisticRegression(random_state=config["seed"],
+                               **config["modeling"]["parameters"].get(choice["model"], {})),
             numeric_scaler=choice["scaler"],
             seed=config["seed"],
         )
@@ -155,7 +151,3 @@ def make_categorical_pipeline(estimator, numeric_features, categorical_features)
     if categorical_features:
         transformers.append(("categorical", OneHotEncoder(handle_unknown="ignore"), categorical_features))
     return chain_pipeline(ColumnTransformer(transformers, sparse_threshold=0), estimator)
-
-
-_make_pipeline = make_pipeline
-_make_numeric_scaler = make_numeric_scaler

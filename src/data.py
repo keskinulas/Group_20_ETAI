@@ -1,5 +1,3 @@
-import json
-import logging
 from pathlib import Path
 import pandas as pd
 import yaml
@@ -14,7 +12,6 @@ from .preprocessing import (
 
 
 PROJECT_ROOT = Path(__file__).resolve().parents[1]
-logger = logging.getLogger(__name__)
 
 
 def clean_csv_files(config_path: Path) -> dict[Path, int]:
@@ -86,12 +83,9 @@ def clean_csv_files(config_path: Path) -> dict[Path, int]:
 
     cleaned_clients = load_customers(config)
 
-    train_audit = {}
-    test_audit = {}
-
     cleaned_files = {
-        train_output: prepare_purchases(train, config, cleaned_clients, audit=train_audit),
-        test_output: prepare_purchases(test, config, cleaned_clients, audit=test_audit),
+        train_output: prepare_purchases(train, config, cleaned_clients),
+        test_output: prepare_purchases(test, config, cleaned_clients),
     }
     if cleaned_clients is not None:
         cleaned_files[customers_output] = cleaned_clients
@@ -99,20 +93,6 @@ def clean_csv_files(config_path: Path) -> dict[Path, int]:
     for path, frame in cleaned_files.items():
         path.parent.mkdir(parents=True, exist_ok=True)
         frame.to_csv(path, index=False)
-
-    audit_report = {
-        "train": train_audit,
-        "test": test_audit,
-    }
-    audit_path = PROJECT_ROOT / cleaning.get(
-        "audit_report_path",
-        "reports/cleaning_audit.json",
-    )
-    audit_path.parent.mkdir(parents=True, exist_ok=True)
-    audit_path.write_text(
-        json.dumps(audit_report, indent=2, ensure_ascii=False),
-        encoding="utf-8",
-    )
 
     return {path: len(frame) for path, frame in cleaned_files.items()}
 
@@ -164,21 +144,19 @@ def read_purchase_csv(path, config):
 
 
 def load_customers(config):
-    """The customer file remains optional unless use_customers requires it."""
+    """Load customer enrichment only when explicitly enabled."""
     data, cleaning = config["data"], config["cleaning"]
+    if not data.get("use_customers", False):
+        return None
     path = PROJECT_ROOT / data["customers_path"] if data.get("customers_path") else None
-    if path is not None and path.exists():
-        column = data["customer_id_column"]
-        customers = pd.read_csv(path, dtype={column: "string"})
-        return preprocess_customer_dataset(customers, {**cleaning, "customer_id_column": column})
-    if path is not None and data.get("use_customers", False):
+    if path is None or not path.is_file():
         raise FileNotFoundError(f"Customer dataset is required but was not found: {path}")
-    if path is not None:
-        logger.info("Customer dataset not found; skipping optional input: %s", path)
-    return None
+    column = data["customer_id_column"]
+    customers = pd.read_csv(path, dtype={column: "string"})
+    return preprocess_customer_dataset(customers, {**cleaning, "customer_id_column": column})
 
 
-def prepare_purchases(frame, config, customers, *, audit=None, join_before_cleaning=True):
+def prepare_purchases(frame, config, customers, *, join_before_cleaning=True):
     """Share cleaning/joining while preserving the original batch and single-row order."""
     cleaning = config["cleaning"]
     def join(rows):
@@ -188,5 +166,5 @@ def prepare_purchases(frame, config, customers, *, audit=None, join_before_clean
                                    duplicate_policy=cleaning.get("customer_duplicate_policy", "error"),
                                    drop_exact_duplicate_rows=cleaning.get("drop_exact_duplicate_customer_rows", True))
     if join_before_cleaning:
-        return clean_dataset(join(frame), cleaning, audit=audit)
-    return join(clean_dataset(frame, cleaning, audit=audit))
+        return clean_dataset(join(frame), cleaning)
+    return join(clean_dataset(frame, cleaning))

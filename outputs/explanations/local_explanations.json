@@ -1,0 +1,480 @@
+{
+  "method": "SHAP",
+  "ID": "example-existing-001",
+  "models": {
+    "Classification": {
+      "method": "LinearExplainer",
+      "prediction": 0.8770005216211051,
+      "scale": "log_odds",
+      "base_value": 0.5189995468941233,
+      "explained_output": 1.964327472609485,
+      "top_features": [
+        {
+          "feature": "postal_area",
+          "shap_value": 0.4056611219924775
+        },
+        {
+          "feature": "prior_std_gap_days",
+          "shap_value": 0.3109973783706801
+        },
+        {
+          "feature": "commercial_region",
+          "shap_value": 0.3046469828632915
+        },
+        {
+          "feature": "dow_sin",
+          "shap_value": 0.29983825965323085
+        },
+        {
+          "feature": "historical_ticket_dispersion",
+          "shap_value": -0.2328859426198778
+        },
+        {
+          "feature": "purchase_count_90d",
+          "shap_value": 0.23165730488840341
+        },
+        {
+          "feature": "reorder_cadence_volatility",
+          "shap_value": -0.22870969064607422
+        },
+        {
+          "feature": "Total Desc_ Linha",
+          "shap_value": -0.17049914205850353
+        },
+        {
+          "feature": "purchase_count_180_to_365d",
+          "shap_value": 0.1634307117547943
+        },
+        {
+          "feature": "purchase_count_30_to_90d",
+          "shap_value": 0.16245781220558175
+        },
+        {
+          "feature": "purchase_count_365d",
+          "shap_value": 0.14924466153036667
+        },
+        {
+          "feature": "purchase_count_per_tenure_day",
+          "shap_value": -0.14790810414081254
+        },
+        {
+          "feature": "month_sin",
+          "shap_value": -0.12737640687096632
+        },
+        {
+          "feature": "Custo",
+          "shap_value": 0.12622724535283203
+        },
+        {
+          "feature": "discount_incidence",
+          "shap_value": 0.12418227357217386
+        },
+        {
+          "feature": "purchase_count_180d",
+          "shap_value": 0.12407778172628464
+        },
+        {
+          "feature": "document_series",
+          "shap_value": -0.11879991890764754
+        },
+        {
+          "feature": "spend_30_to_90d",
+          "shap_value": 0.10292090503786455
+        },
+        {
+          "feature": "spend_per_tenure_day",
+          "shap_value": -0.0907222222950261
+        },
+        {
+          "feature": "Total Liquido",
+          "shap_value": -0.08976826138647957
+        }
+      ],
+      "all_features": [
+        {
+          "feature": "postal_area",
+          "shap_value": 0.4056611219924775
+        },
+        {
+          "feature": "prior_std_gap_days",
+          "shap_value": 0.3109973783706801
+        },
+        {
+          "feature": "commercial_region",
+          "shap_value": 0.3046469828632915
+        },
+        {
+          "feature": "dow_sin",
+          "shap_value": 0.29983825965323085
+        },
+        {
+          "feature": "historical_ticket_dispersion",
+          "shap_value": -0.2328859426198778
+        },
+        {
+          "feature": "purchase_count_90d",
+          "shap_value": 0.23165730488840341
+        },
+        {
+          "feature": "reorder_cadence_volatility",
+          "shap_value": -0.22870969064607422
+        },
+        {
+          "feature": "Total Desc_ Linha",
+          "shap_value": -0.17049914205850353
+        },
+        {
+          "feature": "purchase_count_180_to_365d",
+          "shap_value": 0.1634307117547943
+        },
+        {
+          "feature": "purchase_count_30_to_90d",
+          "shap_value": 0.16245781220558175
+        },
+        {
+          "feature": "purchase_count_365d",
+          "shap_value": 0.14924466153036667
+        },
+        {
+          "feature": "purchase_count_per_tenure_day",
+          "shap_value": -0.14790810414081254
+        },
+        {
+          "feature": "month_sin",
+          "shap_value": -0.12737640687096632
+        },
+        {
+          "feature": "Custo",
+          "shap_value": 0.12622724535283203
+        },
+        {
+          "feature": "discount_incidence",
+          "shap_value": 0.12418227357217386
+        },
+        {
+          "feature": "purchase_count_180d",
+          "shap_value": 0.12407778172628464
+        },
+        {
+          "feature": "document_series",
+          "shap_value": -0.11879991890764754
+        },
+        {
+          "feature": "spend_30_to_90d",
+          "shap_value": 0.10292090503786455
+        },
+        {
+          "feature": "spend_per_tenure_day",
+          "shap_value": -0.0907222222950261
+        },
+        {
+          "feature": "Total Liquido",
+          "shap_value": -0.08976826138647957
+        },
+        {
+          "feature": "purchase_count_30d",
+          "shap_value": -0.08706645873391733
+        },
+        {
+          "feature": "prior_mean_gap_days",
+          "shap_value": 0.08453427968858818
+        },
+        {
+          "feature": "municipality",
+          "shap_value": 0.0809311493540851
+        },
+        {
+          "feature": "spend_90d",
+          "shap_value": 0.07563312903671836
+        },
+        {
+          "feature": "purchase_count_90_to_180d",
+          "shap_value": 0.07562222610793279
+        },
+        {
+          "feature": "liquido_vs_historical_max",
+          "shap_value": -0.07457813141640068
+        },
+        {
+          "feature": "relative_recency_ratio",
+          "shap_value": 0.07210706092592213
+        },
+        {
+          "feature": "spend_30d",
+          "shap_value": -0.07034818769430053
+        },
+        {
+          "feature": "transport_method",
+          "shap_value": -0.06963682748833175
+        },
+        {
+          "feature": "Total Imp_",
+          "shap_value": 0.06306133636905611
+        },
+        {
+          "feature": "prior_min_purchase_value",
+          "shap_value": -0.06214708435995214
+        },
+        {
+          "feature": "spend_180_to_365d",
+          "shap_value": 0.05757211411305171
+        },
+        {
+          "feature": "Total Desc_ Global",
+          "shap_value": -0.05438791825484425
+        },
+        {
+          "feature": "month_cos",
+          "shap_value": -0.04859669364646752
+        },
+        {
+          "feature": "salesperson",
+          "shap_value": 0.04821429609750583
+        },
+        {
+          "feature": "Total a Pagar",
+          "shap_value": -0.04698947252644896
+        },
+        {
+          "feature": "avg_value_per_line",
+          "shap_value": 0.04689145889825459
+        },
+        {
+          "feature": "tax_shipping_incidence",
+          "shap_value": -0.0438502135162136
+        },
+        {
+          "feature": "prior_max_purchase_value",
+          "shap_value": -0.04256832349993526
+        },
+        {
+          "feature": "avg_ticket_90d",
+          "shap_value": 0.039854015144128806
+        },
+        {
+          "feature": "has_gap_history",
+          "shap_value": 0.03608314050238853
+        },
+        {
+          "feature": "spend_365d",
+          "shap_value": 0.0345025079890262
+        },
+        {
+          "feature": "purchase_count_90d_share_of_365d",
+          "shap_value": 0.03447664910851167
+        },
+        {
+          "feature": "spend_180d",
+          "shap_value": 0.03437207176474122
+        },
+        {
+          "feature": "days_since_previous_purchase",
+          "shap_value": -0.03344586059447022
+        },
+        {
+          "feature": "prior_std_purchase_value",
+          "shap_value": -0.03342299854610639
+        },
+        {
+          "feature": "historical_ticket_range",
+          "shap_value": -0.03257861689823991
+        },
+        {
+          "feature": "payable_vs_historical_mean",
+          "shap_value": -0.032543377671612
+        },
+        {
+          "feature": "country_or_region",
+          "shap_value": 0.031444959499295266
+        },
+        {
+          "feature": "commercial_zone",
+          "shap_value": 0.02851340730179358
+        },
+        {
+          "feature": "liquido_vs_historical_mean",
+          "shap_value": -0.02819593758773202
+        },
+        {
+          "feature": "order_margin",
+          "shap_value": 0.027238786439706994
+        },
+        {
+          "feature": "spend_90_to_180d",
+          "shap_value": 0.026305417185082683
+        },
+        {
+          "feature": "spend_90d_share_of_365d",
+          "shap_value": 0.021696373703448398
+        },
+        {
+          "feature": "payment_type",
+          "shap_value": -0.019277435596921667
+        },
+        {
+          "feature": "Total Bruto",
+          "shap_value": 0.01812211491608276
+        },
+        {
+          "feature": "customer_tenure_days",
+          "shap_value": -0.016818722565921453
+        },
+        {
+          "feature": "line_items_per_invoice",
+          "shap_value": 0.015836529685666654
+        },
+        {
+          "feature": "dow_cos",
+          "shap_value": -0.015741480104863287
+        },
+        {
+          "feature": "prior_mean_purchase_value",
+          "shap_value": -0.013069826617754294
+        },
+        {
+          "feature": "prior_total_spend",
+          "shap_value": -0.009766671444415183
+        },
+        {
+          "feature": "avg_ticket_365d",
+          "shap_value": 0.009369288190484168
+        },
+        {
+          "feature": "N_ Detalhes",
+          "shap_value": 0.005718352848066662
+        },
+        {
+          "feature": "spend_365d_share_of_lifetime",
+          "shap_value": 0.004752700215800121
+        },
+        {
+          "feature": "Total Portes",
+          "shap_value": 0.004444643422935242
+        },
+        {
+          "feature": "prior_purchase_count",
+          "shap_value": 0.0030912063954426153
+        },
+        {
+          "feature": "warehouse",
+          "shap_value": 0.0008505737374122635
+        },
+        {
+          "feature": "purchase_count_365d_share_of_lifetime",
+          "shap_value": 0.000445625816458144
+        },
+        {
+          "feature": "invoice_count_current_purchase",
+          "shap_value": 0.0
+        }
+      ]
+    },
+    "Regression": {
+      "method": "TreeExplainer",
+      "prediction": 888.3456261990785,
+      "scale": "EUR",
+      "base_value": 1921.5316496350367,
+      "explained_output": 888.3456261990785,
+      "top_features": [
+        {
+          "feature": "prior_spend_per_tenure_day",
+          "shap_value": -391.80065913158415
+        },
+        {
+          "feature": "prior_mean_purchase_value",
+          "shap_value": -246.77976807426367
+        },
+        {
+          "feature": "spend_90d",
+          "shap_value": -211.68153845292292
+        },
+        {
+          "feature": "prior_purchase_count",
+          "shap_value": -171.54718412455566
+        },
+        {
+          "feature": "relative_gap_variability",
+          "shap_value": -81.58698600176436
+        },
+        {
+          "feature": "days_since_previous_purchase",
+          "shap_value": 67.45199817174995
+        },
+        {
+          "feature": "purchase_count_90d",
+          "shap_value": 16.66200242321518
+        },
+        {
+          "feature": "missingindicator_relative_gap_variability",
+          "shap_value": 11.567352845547914
+        },
+        {
+          "feature": "Total a Pagar",
+          "shap_value": -9.33532512851047
+        },
+        {
+          "feature": "has_gap_history",
+          "shap_value": -8.865845327610229
+        },
+        {
+          "feature": "missingindicator_prior_mean_purchase_value",
+          "shap_value": -4.754591200872674
+        },
+        {
+          "feature": "missingindicator_days_since_previous_purchase",
+          "shap_value": -2.5154794343804316
+        }
+      ],
+      "all_features": [
+        {
+          "feature": "prior_spend_per_tenure_day",
+          "shap_value": -391.80065913158415
+        },
+        {
+          "feature": "prior_mean_purchase_value",
+          "shap_value": -246.77976807426367
+        },
+        {
+          "feature": "spend_90d",
+          "shap_value": -211.68153845292292
+        },
+        {
+          "feature": "prior_purchase_count",
+          "shap_value": -171.54718412455566
+        },
+        {
+          "feature": "relative_gap_variability",
+          "shap_value": -81.58698600176436
+        },
+        {
+          "feature": "days_since_previous_purchase",
+          "shap_value": 67.45199817174995
+        },
+        {
+          "feature": "purchase_count_90d",
+          "shap_value": 16.66200242321518
+        },
+        {
+          "feature": "missingindicator_relative_gap_variability",
+          "shap_value": 11.567352845547914
+        },
+        {
+          "feature": "Total a Pagar",
+          "shap_value": -9.33532512851047
+        },
+        {
+          "feature": "has_gap_history",
+          "shap_value": -8.865845327610229
+        },
+        {
+          "feature": "missingindicator_prior_mean_purchase_value",
+          "shap_value": -4.754591200872674
+        },
+        {
+          "feature": "missingindicator_days_since_previous_purchase",
+          "shap_value": -2.5154794343804316
+        }
+      ]
+    }
+  }
+}
