@@ -134,7 +134,8 @@ def build_selected_model(purchases, task, config):
             numeric,
             categorical,
             choice["one_hot_min_frequency"],
-            LogisticRegression(random_state=config["seed"]),
+            LogisticRegression(random_state=config["seed"],
+                               **config["modeling"]["parameters"].get(choice["model"], {})),
             numeric_scaler=choice["scaler"],
             seed=config["seed"],
         )

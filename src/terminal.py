@@ -141,9 +141,10 @@ def _load_artifact(config: dict[str, Any], task: str) -> dict[str, Any]:
         raise ValueError(f"Invalid or incompatible {task.lower()} model artifact: {path}")
     saved_config = artifact["project_config"]
     for section, keys in (
-        ("data", ("id_column", "customer_id_column", "classification_target", "regression_target")),
+        ("data", ("id_column", "customer_id_column", "date_column", "classification_target",
+                  "regression_target", "use_customers")),
         ("cleaning", None),
-        ("modeling", ("selected",)),
+        ("modeling", ("selected", "parameters")),
     ):
         expected = saved_config.get(section, {})
         current = config.get(section, {})
@@ -314,10 +315,7 @@ def _read_single_purchase(input_path: Path, config: dict[str, Any]) -> pd.DataFr
     for column in required_sources - set(frame.columns):
         frame[column] = pd.NA
     customer_id_column = data["customer_id_column"]
-    path = PROJECT_ROOT / data["customers_path"] if data.get("customers_path") else None
-    should_load = (customer_id_column in frame or
-                   (path is not None and not path.exists() and data.get("use_customers", False)))
-    customers = load_customers(config) if should_load else None
+    customers = load_customers(config) if customer_id_column in frame else None
     if customers is not None:
         frame[customer_id_column] = frame[customer_id_column].astype("string")
     return prepare_purchases(frame, config, customers, join_before_cleaning=False)

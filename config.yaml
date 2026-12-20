@@ -6,7 +6,7 @@ data:
   batch_path: data/raw/test.csv
   sample_submission_path: data/raw/sample_submission.csv
   customers_path: data/raw/clientes.csv
-  use_customers: false
+  use_customers: true
   id_column: ID
   customer_id_column: customer_id
   date_column: purchase_date
@@ -199,3 +199,25 @@ modeling:
       model: Extra Trees
       features: Pace and regularity
       parameters: {model__max_features: 1.0, model__min_samples_leaf: 5}
+
+# Notebook-only development comparisons; no automatic deployment changes.
+assessment:
+  gap_days: 90
+  group_folds: 5
+  max_mean_loss: 0.005
+  max_period_f1_loss: 0.02
+  auc_tolerance: 0.002
+  threshold_candidates: [0.2, 0.3, 0.35, 0.4, 0.45, 0.5, 0.55, 0.6, 0.7, 0.8]
+  scalers: [StandardScaler, RobustScaler, PowerTransformer]
+  candidates:
+    Classification: [Random Forest, Logistic Regression, Extra Trees, Gradient Boosting, Histogram Gradient Boosting]
+    Regression: [Random Forest, Extra Trees, Gradient Boosting, Histogram Gradient Boosting]
+  feature_views:
+    Classification: [Baseline, All ratios]
+    Regression: [Baseline, All ratios, Pace and regularity]
+  tuning:
+    Random Forest: {model__min_samples_leaf: [2, 5], model__max_features: [0.75, 1.0]}
+    Extra Trees: {model__min_samples_leaf: [2, 5], model__max_features: [0.75, 1.0]}
+    Logistic Regression: {model__C: [0.1, 1.0, 10.0]}
+    Gradient Boosting: {model__learning_rate: [0.05, 0.1], model__max_depth: [2, 3]}
+    Histogram Gradient Boosting: {model__learning_rate: [0.05, 0.1], model__max_leaf_nodes: [15, 31]}

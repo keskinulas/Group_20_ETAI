@@ -1,4 +1,3 @@
-import logging
 from pathlib import Path
 import pandas as pd
 import yaml
@@ -13,7 +12,6 @@ from .preprocessing import (
 
 
 PROJECT_ROOT = Path(__file__).resolve().parents[1]
-logger = logging.getLogger(__name__)
 
 
 def clean_csv_files(config_path: Path) -> dict[Path, int]:
@@ -146,18 +144,16 @@ def read_purchase_csv(path, config):
 
 
 def load_customers(config):
-    """The customer file remains optional unless use_customers requires it."""
+    """Load customer enrichment only when explicitly enabled."""
     data, cleaning = config["data"], config["cleaning"]
+    if not data.get("use_customers", False):
+        return None
     path = PROJECT_ROOT / data["customers_path"] if data.get("customers_path") else None
-    if path is not None and path.exists():
-        column = data["customer_id_column"]
-        customers = pd.read_csv(path, dtype={column: "string"})
-        return preprocess_customer_dataset(customers, {**cleaning, "customer_id_column": column})
-    if path is not None and data.get("use_customers", False):
+    if path is None or not path.is_file():
         raise FileNotFoundError(f"Customer dataset is required but was not found: {path}")
-    if path is not None:
-        logger.info("Customer dataset not found; skipping optional input: %s", path)
-    return None
+    column = data["customer_id_column"]
+    customers = pd.read_csv(path, dtype={column: "string"})
+    return preprocess_customer_dataset(customers, {**cleaning, "customer_id_column": column})
 
 
 def prepare_purchases(frame, config, customers, *, join_before_cleaning=True):

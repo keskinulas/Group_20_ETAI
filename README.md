@@ -1,4 +1,4 @@
-# Group_20_ETAI â€” 90-day repeat purchase and spending
+# Group_20_ETAI - 90-day repeat purchase and spending
 
 Project for ETAI 2026/27, Everything & Then Some, Ltd.
 
@@ -13,7 +13,8 @@ Run commands from the repository root with Python 3.12.
 Windows:
 
 ```powershell
-py -3.12 -m venv .venv
+python --version  # Python 3.12 required
+python -m venv .venv
 .\.venv\Scripts\Activate.ps1
 python -m pip install -r requirements-lock.txt
 ```
@@ -63,3 +64,33 @@ Expected spending equals repeat-purchase probability times conditional spending.
 Paths, seed, model choices, hyperparameters, threshold, cleaning rules and feature selection are in `config.yaml`. Raw files under `data/raw/` are preserved. Regression uses observed amounts among actual returners; unknown spending is never replaced with zero.
 
 The notebooks retain data exploration and the temporal categorical-feature and random-noise comparisons. They display their calculations without saving separate analysis files. Run `clean` before opening them. The terminal entry point contains only the final training, prediction and explanation workflows.
+
+## Reproduce model selection and validation
+
+```bash
+python main.py clean
+python -m jupyter nbconvert --to notebook --execute notebooks/model_selection.ipynb --inplace --ExecutePreprocessor.timeout=1200
+```
+
+`model_selection.ipynb` keeps the executed tables and conclusions for five classifiers, four regressors, feature ablations, all declared tuning grids, logistic preprocessing and thresholds, and the exact deployed pair. All candidates use the same expanding temporal periods with a strict 90-day gap; preprocessing is fitted inside each training fold. Customer-disjoint folds provide a separate sensitivity check for the classification and regression proposals. The notebook also analyzes validation errors by history and spending group. It saves no models or separate analysis files and never changes the deployment selection.
+
+Assessment choices are under `assessment` in YAML. Classification ranking uses ROC AUC, operating-threshold proposals use F1 within an AUC tolerance, and regression selection uses RMSE with MAE and R² alongside it. These dates have already informed development, so the scores are not an independent test and small improvements are not significance tests. A proposal passing a decision margin still needs an explicit deployment decision.
+
+Customer enrichment is explicitly enabled by `data.use_customers: true`, matching the deployed geography inputs. Set it to `false` to disable the join, then rerun training and prediction. Model defaults in `modeling.parameters`, including Logistic Regression `max_iter`, are applied before overrides in `modeling.selected.*.parameters`. Changes to enrichment or fitted-model settings require retraining; predictions never do that automatically.
+
+The executed development notebook reproduces the deployed classifier's mean AUC 0.8016 and F1 0.7479, and Extra Trees RMSE EUR 2,150.01, MAE EUR 1,247.70 and R² 0.4818. The numeric classifier fails the inherited customer-F1 margin. Expanded regression tuning identifies a Gradient Boosting proposal with temporal RMSE EUR 2,126.27 and customer-disjoint RMSE EUR 1,968.72 (incumbent: EUR 2,015.61). This proposal is documented explicitly; deployment still uses the configured Extra Trees. These are development comparisons, not Kaggle test scores.
+
+## Regression feature comparison
+
+The executed model-selection notebook compares the same feature views within Random Forest and the deployed Extra Trees. Training rows, validation periods, seed and each algorithm's parameters stay fixed; imputation is fitted inside each training fold. Values below are equal-weight means of the three development periods.
+
+| Model | Features | Inputs | RMSE (EUR) | MAE (EUR) | R² |
+|---|---|---:|---:|---:|---:|
+| Random Forest | Baseline | 6 | 2377.80 | 1460.71 | 0.3606 |
+| Random Forest | All ratios | 17 | 2232.83 | 1286.81 | 0.4393 |
+| Random Forest | Pace and regularity | 9 | 2182.48 | 1264.34 | 0.4651 |
+| Extra Trees | Baseline | 6 | 2262.60 | 1375.45 | 0.4251 |
+| Extra Trees | All ratios | 17 | 2208.86 | 1282.55 | 0.4511 |
+| Extra Trees | Pace and regularity | 9 | 2150.01 | 1247.70 | 0.4818 |
+
+For Extra Trees, the final nine-input view reduces baseline RMSE by about 4.98% and improves RMSE in all three periods. It contains the six baseline variables, two engineered ratios (gap variability and historical spending per tenure day), and one history-availability indicator. This supports that feature set, without isolating each ratio's contribution or establishing independent test performance. The deployed models remain Logistic Regression and Extra Trees.
