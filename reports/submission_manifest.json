@@ -1,5 +1,5 @@
 {
-  "base_commit": "4bebf2cd699b9c946edbd6a164fb466dc4623f78",
+  "base_commit": "7c9b99da06b6915b2944ca40ad4648db990ef5ae",
   "local_completion_changes": true,
   "environment": {
     "python": "3.12.10",
