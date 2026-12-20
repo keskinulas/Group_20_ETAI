@@ -201,6 +201,8 @@ modeling:
     Classification:
       model: Logistic Regression
       features: All engineered
+      scaler: PowerTransformer
+      one_hot_min_frequency: 5
       parameters: {model__C: 0.1}
       threshold: 0.35
     Regression:
