@@ -171,7 +171,7 @@ def build_feature_matrix(frame: pd.DataFrame) -> pd.DataFrame:
 
 
 def core_ratio_features(purchases):
-    """The row-wise ratios and pace indicators investigated in baseline_models.ipynb."""
+    """Build row-wise spending ratios and purchase-pace indicators."""
     prior_count = purchases["prior_purchase_count"]
     prior_spend = purchases["prior_total_spend"]
     net_total = purchases["Total Liquido"]

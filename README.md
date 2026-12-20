@@ -1,45 +1,16 @@
-# Group_20_ETAI - 90-Day Repeat Purchase and Spend Forecast
+# Group_20_ETAI â€” 90-day repeat purchase and spending
 
-Project for **ETAI 2026/27** (*Everything & Then Some, Ltd.*). The pipeline predicts whether a customer will make another purchase within 90 days and, if so, the conditional spend.
+Project for ETAI 2026/27, Everything & Then Some, Ltd.
 
-**Team**
+Team: Ulas Keskin (20260612), Antonio Favila Vieira (20260490), Michele De Zotti (20260570).
 
-- Ulas Keskin - 20260612
-- Antonio Favila Vieira - 20260490
-- Michele De Zotti - 20260570
+The pipeline predicts whether a customer will purchase again within 90 days and estimates spending conditional on returning. The final configuration uses Logistic Regression with engineered numerical and categorical inputs, PowerTransformer, C=0.1 and threshold 0.35; spending uses Extra Trees with the Pace and regularity features.
 
-**Repository:** https://github.com/keskinulas/Group_20_ETAI
+## Setup
 
-## 1. Final model decision
+Run commands from the repository root with Python 3.12.
 
-The clean Windows replay used Python 3.12.10 and scikit-learn 1.10.0. The deployed classifier is **Logistic Regression** with **69 engineered inputs**, PowerTransformer, `C=0.1`, and threshold **0.35**. The regressor is **Extra Trees** with the Pace and regularity feature set, `max_features=1.0`, and `min_samples_leaf=5`.
-
-The earlier 17-input numeric classifier at 0.45 failed the clean customer-grouped F1 acceptance check:
-
-- Customer-grouped F1 loss: **-0.005224955**
-- Acceptance margin: **-0.005**
-
-Its temporal F1, temporal ROC AUC, customer-grouped ROC AUC, and both other temporal-period checks passed. The reference model was fixed at the 69-feature configuration and threshold 0.35 before the comparison. The team selected the (a) revert option, so the 69-feature/0.35 reference is the retained classifier.
-
-## 2. Regenerated results
-
-All figures below come from the regenerated reports and final CSVs:
-
-- Training rows: **6,469**
-- Test IDs: **986**
-- Final Kaggle positives at threshold 0.35: **803**
-- Temporal mean ROC AUC: **0.8016**
-- Temporal mean F1 at the reference configuration: **0.7479**
-- Customer-grouped mean ROC AUC: **0.7810**
-- Customer-grouped mean F1: **0.7506**
-- Extra Trees mean temporal RMSE: **2150.011 EUR**
-- Unit tests: **44/44**
-
-These are development/validation results, not an independent test-set evaluation.
-
-## 3. Setup on Windows
-
-Run all commands from the repository root.
+Windows:
 
 ```powershell
 py -3.12 -m venv .venv
@@ -47,7 +18,7 @@ py -3.12 -m venv .venv
 python -m pip install -r requirements-lock.txt
 ```
 
-## 4. Setup on macOS or Linux
+macOS/Linux:
 
 ```bash
 python3.12 -m venv .venv
@@ -56,57 +27,39 @@ grep -vi '^pywinpty==' requirements-lock.txt > .venv/requirements-local.txt
 python -m pip install -r .venv/requirements-local.txt
 ```
 
-The lock file pins the environment. `pywinpty` is excluded on macOS/Linux.
-
-## 5. Reproduce the final run
+## Train and predict
 
 ```bash
-python main.py clean
-python main.py feature
-python main.py evaluate
 python main.py train
-python -m unittest discover -s tests -v
 python main.py predict-batch
 python main.py predict-one --input examples/predict_one_existing_customer.json
 python main.py predict-one --input examples/predict_one_new_customer.json
 python main.py explain --input examples/predict_one_existing_customer.json
-python main.py evaluate-customers
-python main.py compare-classifiers
-python main.py analyze-business
-python main.py assess-noise
 ```
 
-Add `--config path/to/config.yaml` to use another configuration. All scientific choices and output paths are read from `config.yaml`.
+`train` prepares raw data, creates features and saves both fitted models. Prediction and explanation load the saved models and never retrain. All commands accept `--config path/to/config.yaml`.
 
-## 6. Output files
+For data exploration, preparation can also run separately:
 
-- `outputs/kaggle_submission.csv`: 986 unique IDs in test order with binary `repeat_purchase_90d` values.
-- `outputs/spending_predictions.csv`: predicted spend for the 803 returners.
-- `outputs/expected_spending.csv`: probability times conditional spend for all 986 test rows.
-- `models/classification.joblib`: fitted 69-feature classifier.
-- `models/regression.joblib`: fitted Extra Trees conditional-spend model.
-- `reports/`: current reports and historical experiment records.
-
-The `predict-batch`, `predict-one`, and `explain` commands load saved artifacts and never call fit.
-
-## 7. Prediction inputs
-
-The JSON examples must include the purchase amount fields and may include customer history. Target columns, `ID`, `customer_id`, `purchase_date`, and `random_noise` are excluded from model inputs. Unknown spending is not replaced with zero.
-
-The classifier threshold is applied by the saved pipeline. The probability, conditional spend, and expected spend have this relationship:
-
-```text
-expected spend = repeat_purchase_probability * spend_next_90d_if_returning
+```bash
+python main.py clean
+python main.py feature
 ```
 
-SHAP log-odds contributions reconstruct the classifier log-odds; applying sigmoid gives the probability.
+## Outputs
 
-## 8. Data and reproducibility
+- `models/classification.joblib` and `models/regression.joblib`: fitted pipelines and input configuration needed for inference.
+- `outputs/kaggle_submission.csv`: ID and binary `repeat_purchase_90d` for every test purchase, preserving test order.
+- `outputs/spending_predictions.csv`: ID, `repeat_purchase_90d` and conditional `spend_next_90d` for predicted returners.
+- `outputs/expected_spending.csv`: probability, conditional spending and probability times conditional spending for all test purchases.
+- `outputs/explanations/`: individual and grouped permutation importance CSVs and local SHAP contributions in JSON.
 
-The original CSVs remain under `data/raw/` and are not modified. Processed data and engineered features are regenerated by `clean` and `feature`. The strict temporal validation gap is 90 days, and preprocessing is fitted inside training folds.
+Single-purchase JSON input must include `Total a Pagar`. Customer history is optional; missing predictors are handled by the fitted preprocessing. Target fields must not be supplied. IDs, the raw date, targets and `random_noise` are excluded from model inputs; calendar features are derived from the date.
 
-The submission hash is recorded in `reports/submission_manifest.json`. Before Kaggle upload, compute and compare:
+Expected spending equals repeat-purchase probability times conditional spending. SHAP contributions explain classifier log-odds and conditional spending separately. They do not directly explain expected spending or establish causal effects. Global permutation importance uses training rows and describes fitted behavior, not independent validation performance.
 
-```powershell
-Get-FileHash .\outputs\kaggle_submission.csv -Algorithm SHA256
-```
+## Configuration and data
+
+Paths, seed, model choices, hyperparameters, threshold, cleaning rules and feature selection are in `config.yaml`. Raw files under `data/raw/` are preserved. Regression uses observed amounts among actual returners; unknown spending is never replaced with zero.
+
+The notebooks retain data exploration and the temporal categorical-feature and random-noise comparisons. They display their calculations without saving separate analysis files. Run `clean` before opening them. The terminal entry point contains only the final training, prediction and explanation workflows.

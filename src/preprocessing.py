@@ -9,10 +9,9 @@ logger = logging.getLogger(__name__)
 def apply_numeric_rules(
     frame: pd.DataFrame,
     rules: dict,
-) -> tuple[pd.DataFrame, dict]:
-    """Apply configured numeric rules and return an audit summary."""
+) -> pd.DataFrame:
+    """Apply configured numeric cleaning rules."""
     cleaned = frame.copy()
-    audit = {}
 
     for column, rule in rules.items():
         if column not in cleaned.columns:
@@ -31,7 +30,6 @@ def apply_numeric_rules(
                 invalid |= values > rule["max"]
 
         action = rule.get("action", "set_missing")
-        changed = int(invalid.sum())
 
         cleaned[column] = values
 
@@ -47,22 +45,15 @@ def apply_numeric_rules(
         else:
             raise ValueError(f"Unknown action for {column}: {action}")
 
-        audit[column] = {
-            "invalid_rows": changed,
-            "action": action,
-            "reason": rule.get("reason", ""),
-        }
-
-    return cleaned, audit
+    return cleaned
 
 
 def apply_cross_column_rules(
     frame: pd.DataFrame,
     rules: list[dict],
-) -> tuple[pd.DataFrame, dict]:
+) -> pd.DataFrame:
     """Apply configured consistency checks between columns."""
     cleaned = frame.copy()
-    audit = {}
 
     for rule in rules:
         column = rule["column"]
@@ -108,7 +99,6 @@ def apply_cross_column_rules(
         else:
             raise ValueError(f"Unknown cross-column comparison: {comparison}")
 
-        changed = int(invalid.sum())
         if action == "set_missing":
             cleaned.loc[invalid, column] = pd.NA
         elif action == "replace_with_ratio":
@@ -120,13 +110,7 @@ def apply_cross_column_rules(
         else:
             raise ValueError(f"Unsupported action for cross-column rule {name}: {action}")
 
-        audit[name] = {
-            "invalid_rows": changed,
-            "action": action,
-            "reason": rule.get("reason", ""),
-        }
-
-    return cleaned, audit
+    return cleaned
 
 
 def prepare_clientes(
@@ -208,7 +192,6 @@ def merge_with_clientes(
 def clean_dataset(
     frame: pd.DataFrame,
     config: dict,
-    audit: dict | None = None,
 ) -> pd.DataFrame:
     """Apply configured cleaning rules to a copy of the input dataset."""
     cleaned = frame.copy()
@@ -263,20 +246,7 @@ def clean_dataset(
             errors="coerce",
         )
 
-    # Apply configured numeric limits and collect an audit summary.
-    cleaned, numeric_audit = apply_numeric_rules(cleaned, numeric_rules)
-
-    if audit is not None:
-        audit.update(numeric_audit)
-
-    for column, details in numeric_audit.items():
-        logger.info(
-            "Cleaning rule: column=%s rows=%s action=%s reason=%s",
-            column,
-            details["invalid_rows"],
-            details["action"],
-            details["reason"],
-        )
+    cleaned = apply_numeric_rules(cleaned, numeric_rules)
 
     # Correct known sign inversions in the historical average.
     if "prior_mean_purchase_value" in cleaned.columns:
@@ -295,17 +265,7 @@ def clean_dataset(
         cleaned.loc[too_large_mean, "prior_mean_purchase_value"] = pd.NA
 
     cross_rules = config.get("diagnostics", {}).get("cross_column_rules", [])
-    cleaned, cross_audit = apply_cross_column_rules(cleaned, cross_rules)
-    if audit is not None:
-        audit.update(cross_audit)
-    for name, details in cross_audit.items():
-        logger.info(
-            "Cleaning rule: rule=%s rows=%s action=%s reason=%s",
-            name,
-            details["invalid_rows"],
-            details["action"],
-            details["reason"],
-        )
+    cleaned = apply_cross_column_rules(cleaned, cross_rules)
 
     # Normalize categorical values and apply configured category mappings.
     categories = config.get("canonical_categories", {})
@@ -340,7 +300,7 @@ def clean_dataset(
     )
 
 
-def preprocess_customer_dataset(frame: pd.DataFrame, config: dict, audit: dict | None = None) -> pd.DataFrame:
+def preprocess_customer_dataset(frame: pd.DataFrame, config: dict) -> pd.DataFrame:
     """Reconstruct geographic values and retain their codes for downstream models."""
     relationships = [tuple(pair) for pair in config["customer_location_relationships"]]
     columns_to_keep = config["customer_columns_to_keep"]
@@ -389,23 +349,6 @@ def preprocess_customer_dataset(frame: pd.DataFrame, config: dict, audit: dict |
 
             if not ambiguous and len(candidates) == 1:
                 reconstructed.at[index, target] = next(iter(candidates))
-
-    recovered = original.isna().sum() - reconstructed.isna().sum()
-    duplicate_rows = int(reconstructed.duplicated().sum())
-    duplicate_customer_ids = int(
-        reconstructed[config["customer_id_column"]].duplicated().sum()
-    )
-    recovered_columns = recovered[recovered > 0].to_dict()
-    if audit is not None:
-        audit.update(recovered=recovered_columns, duplicate_rows=duplicate_rows,
-                     duplicate_customer_ids=duplicate_customer_ids)
-    logger.info(
-        "Customer geography: recovered %s missing values; duplicate rows: %s; "
-        "duplicate customer IDs: %s",
-        recovered_columns,
-        duplicate_rows,
-        duplicate_customer_ids,
-    )
 
     cleaned = reconstructed.loc[:, columns_to_keep].copy()
     cleaned.loc[:, geographic_columns] = cleaned[geographic_columns].fillna(

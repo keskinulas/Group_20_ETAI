@@ -3,13 +3,11 @@
 from copy import deepcopy
 import json
 from pathlib import Path
-import platform
 from typing import Any
 
 import joblib
 import numpy as np
 import pandas as pd
-import sklearn
 
 from .data import (PROJECT_ROOT, clean_csv_files, engineer_feature_csvs, load_config,
                    load_customers, prepare_purchases, read_purchase_csv)
@@ -114,21 +112,8 @@ def train_selected_models(config_path: Path) -> dict[str, Path]:
                 for column in inputs.columns
                 if column not in inputs.select_dtypes(include="number").columns
             ],
-            "target_column": (
-                classification_target
-                if task == "Classification"
-                else data["regression_target"]
-            ),
             "threshold": threshold,
-            "selected_model": deepcopy(selected[task]),
             "project_config": deepcopy(config),
-            "training_rows": int(fit_rows.sum()),
-            "runtime": {
-                "python": platform.python_version(),
-                "scikit_learn": sklearn.__version__,
-                "pandas": pd.__version__,
-                "numpy": np.__version__,
-            },
         }
         path = _artifact_path(config, task)
         path.parent.mkdir(parents=True, exist_ok=True)
@@ -167,7 +152,6 @@ def _load_artifact(config: dict[str, Any], task: str) -> dict[str, Any]:
                 "train_output_path",
                 "test_output_path",
                 "customers_output_path",
-                "audit_report_path",
             }
             matches = (
                 {key: value for key, value in expected.items() if key not in output_keys}

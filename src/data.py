@@ -1,4 +1,3 @@
-import json
 import logging
 from pathlib import Path
 import pandas as pd
@@ -86,12 +85,9 @@ def clean_csv_files(config_path: Path) -> dict[Path, int]:
 
     cleaned_clients = load_customers(config)
 
-    train_audit = {}
-    test_audit = {}
-
     cleaned_files = {
-        train_output: prepare_purchases(train, config, cleaned_clients, audit=train_audit),
-        test_output: prepare_purchases(test, config, cleaned_clients, audit=test_audit),
+        train_output: prepare_purchases(train, config, cleaned_clients),
+        test_output: prepare_purchases(test, config, cleaned_clients),
     }
     if cleaned_clients is not None:
         cleaned_files[customers_output] = cleaned_clients
@@ -99,20 +95,6 @@ def clean_csv_files(config_path: Path) -> dict[Path, int]:
     for path, frame in cleaned_files.items():
         path.parent.mkdir(parents=True, exist_ok=True)
         frame.to_csv(path, index=False)
-
-    audit_report = {
-        "train": train_audit,
-        "test": test_audit,
-    }
-    audit_path = PROJECT_ROOT / cleaning.get(
-        "audit_report_path",
-        "reports/cleaning_audit.json",
-    )
-    audit_path.parent.mkdir(parents=True, exist_ok=True)
-    audit_path.write_text(
-        json.dumps(audit_report, indent=2, ensure_ascii=False),
-        encoding="utf-8",
-    )
 
     return {path: len(frame) for path, frame in cleaned_files.items()}
 
@@ -178,7 +160,7 @@ def load_customers(config):
     return None
 
 
-def prepare_purchases(frame, config, customers, *, audit=None, join_before_cleaning=True):
+def prepare_purchases(frame, config, customers, *, join_before_cleaning=True):
     """Share cleaning/joining while preserving the original batch and single-row order."""
     cleaning = config["cleaning"]
     def join(rows):
@@ -188,5 +170,5 @@ def prepare_purchases(frame, config, customers, *, audit=None, join_before_clean
                                    duplicate_policy=cleaning.get("customer_duplicate_policy", "error"),
                                    drop_exact_duplicate_rows=cleaning.get("drop_exact_duplicate_customer_rows", True))
     if join_before_cleaning:
-        return clean_dataset(join(frame), cleaning, audit=audit)
-    return join(clean_dataset(frame, cleaning, audit=audit))
+        return clean_dataset(join(frame), cleaning)
+    return join(clean_dataset(frame, cleaning))
