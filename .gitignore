@@ -4,3 +4,6 @@ outputs/
 __pycache__/
 /tests
 
+# Local reports and experiment metadata
+/reports/
+
