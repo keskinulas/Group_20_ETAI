@@ -24,6 +24,7 @@ class FeatureEngineeringTests(unittest.TestCase):
     def test_target_in_configured_baseline_is_rejected(self):
         config = load_config(PROJECT_ROOT / "config.yaml")
         frame = pd.read_csv(PROJECT_ROOT / config["cleaning"]["train_output_path"], nrows=4)
+        config["modeling"]["selected"]["Classification"]["features"] = "All ratios"
         config["modeling"]["baseline_features"].append(config["data"]["regression_target"])
         with self.assertRaisesRegex(ValueError, "targets cannot"):
             build_selected_features(frame, "Classification", config)

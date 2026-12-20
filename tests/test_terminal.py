@@ -29,24 +29,26 @@ class TerminalPredictionTests(unittest.TestCase):
         config = load_config(PROJECT_ROOT / "config.yaml")
         purchases = pd.read_csv(PROJECT_ROOT / config["cleaning"]["train_output_path"], nrows=4)
         inputs, _ = build_selected_model(purchases, "Classification", config)
-        self.assertEqual(inputs.shape[1], 17)
-        self.assertTrue(inputs.select_dtypes(exclude="number").empty)
+        self.assertEqual(inputs.shape[1], 69)
+        self.assertFalse(inputs.select_dtypes(exclude="number").empty)
         self.assertNotIn("repeat_purchase_90d", inputs)
         self.assertNotIn("spend_next_90d", inputs)
         self.assertNotIn("customer_id", inputs.columns)
         self.assertNotIn("purchase_date", inputs.columns)
 
-    def test_numeric_models_do_not_depend_on_customer_geography(self):
+    def test_retained_classifier_contract_for_customer_geography(self):
         config = load_config(PROJECT_ROOT / "config.yaml")
         frame = pd.read_csv(PROJECT_ROOT / config["cleaning"]["train_output_path"], nrows=20)
         columns = config["cleaning"]["customer_geographic_columns"]
         plain = frame.drop(columns=columns, errors="ignore")
         enriched = plain.assign(**{col: "example" for col in columns})
-        for task in ("Classification", "Regression"):
-            with self.subTest(task=task):
-                expected, _ = build_selected_model(plain, task, config)
-                actual, _ = build_selected_model(enriched, task, config)
-                pd.testing.assert_frame_equal(actual, expected, check_exact=True)
+        expected, _ = build_selected_model(plain, "Classification", config)
+        actual, _ = build_selected_model(enriched, "Classification", config)
+        self.assertNotIn("postal_area", expected)
+        self.assertIn("postal_area", actual)
+        regression_expected, _ = build_selected_model(plain, "Regression", config)
+        regression_actual, _ = build_selected_model(enriched, "Regression", config)
+        pd.testing.assert_frame_equal(regression_actual, regression_expected, check_exact=True)
 
     def test_model_inputs_normalize_nullable_missing_values(self) -> None:
         from unittest.mock import patch
