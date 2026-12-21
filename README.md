@@ -56,8 +56,7 @@ python -m pip install -r requirements-lock.txt
 ```bash
 python3.12 -m venv .venv
 source .venv/bin/activate
-grep -vi '^pywinpty==' requirements-lock.txt > .venv/requirements-local.txt
-python -m pip install -r .venv/requirements-local.txt
+python -m pip install -r requirements-lock.txt
 ```
 
 ## 3. Usage
@@ -114,6 +113,7 @@ Targets:
 - `repeat_purchase_90d`: 1 if the customer buys again within 90 days, otherwise 0
 - `spend_next_90d`: total spend in that period, defined only for returning customers
 
+<<<<<<< HEAD
 ## 5. Data cleaning
 
 `python main.py clean` writes the results to `data/processed/` and leaves the raw files untouched. Most rules are set in `config.yaml`.
@@ -297,3 +297,12 @@ notebooks/              data audit, model selection, categorical ablation
 outputs/                predictions and explanations
 src/                    pipeline code
 ```
+=======
+For Extra Trees, the final nine-input view reduces baseline RMSE by about 4.98% and improves RMSE in all three periods. It contains the six baseline variables, two engineered ratios (gap variability and historical spending per tenure day), and one history-availability indicator. This supports that feature set, without isolating each ratio's contribution or establishing independent test performance. The deployed models remain Logistic Regression and Extra Trees.
+
+## Dependencies
+
+`requirements.txt` lists the 10 direct dependencies needed by the pipeline and notebook commands, pinned to the validated versions. `requirements-lock.txt` keeps their 59 required packages from the tested Windows/Python 3.12 environment, including indirect dependencies. Both retain the existing numerical-library versions; the lock no longer includes unrelated packages from the larger development environment. pip resolves any additional platform-specific dependencies on macOS/Linux automatically.
+
+JupyterLab, matplotlib, seaborn and reportlab are not required by the current code. Notebook execution through `python -m jupyter nbconvert` remains supported; a JupyterLab browser interface is optional and is not included in the required environment. The lock is a tested Windows snapshot, not proof of a clean installation on every platform.
+>>>>>>> 575ac7a5053840306d7d1b713c41afcd00e940c3
