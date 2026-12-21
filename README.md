@@ -1,7 +1,8 @@
 # Everything & Then Some
 
-**Will they return, and how much will they spend?**
-ETAI Group Project 2026/27, Group 20: Ulas Keskin (20260612), Antonio Favila Vieira (20260490), Michele De Zotti (20260570)
+**Will they return, and how much will they spend?**\
+ETAI Group Project 2026/27\
+Group 20: Ulas Keskin (20260612), Antonio Favila Vieira (20260490), Michele De Zotti (20260570)
 
 Repository: https://github.com/keskinulas/Group_20_ETAI
 
@@ -22,7 +23,7 @@ Repository: https://github.com/keskinulas/Group_20_ETAI
 
 ## 1. Overview
 
-Everything & Then Some is a wholesale company whose customers buy in very different ways. After each purchase, we give the commercial team two answers:
+"Everything & Then Some" is a wholesale company whose customers buy in very different ways. After each purchase, we give the commercial team two answers:
 
 1. Will this customer buy again within 90 days? A probability and a yes/no decision.
 2. If they do, how much will they spend in those 90 days?
@@ -56,7 +57,8 @@ python -m pip install -r requirements-lock.txt
 ```bash
 python3.12 -m venv .venv
 source .venv/bin/activate
-python -m pip install -r requirements-lock.txt
+grep -vi '^pywinpty==' requirements-lock.txt > .venv/requirements-local.txt
+python -m pip install -r .venv/requirements-local.txt
 ```
 
 ## 3. Usage
@@ -113,7 +115,6 @@ Targets:
 - `repeat_purchase_90d`: 1 if the customer buys again within 90 days, otherwise 0
 - `spend_next_90d`: total spend in that period, defined only for returning customers
 
-<<<<<<< HEAD
 ## 5. Data cleaning
 
 `python main.py clean` writes the results to `data/processed/` and leaves the raw files untouched. Most rules are set in `config.yaml`.
@@ -139,7 +140,7 @@ This takes the training data from 6,534 to 6,469 labeled rows. Of these, 3,425 a
 
 ## 6. Feature engineering
 
-All features are computed row by row from information available at the time of purchase, so training and test data are treated the same way and no row learns from another.
+All features are computed row by row from information available at the time of purchase, so training and test data are treated the same way and no row learns from another. `python main.py feature` applies the same function to the cleaned training and test files.
 
 IDs, raw dates, targets and `random_noise` are excluded from model inputs.
 
@@ -149,7 +150,7 @@ IDs, raw dates, targets and `random_noise` are excluded from model inputs.
 |---|---:|---|
 | Baseline | 6 | Both tasks, as reference |
 | All engineered | 69 | Deployed classifier |
-| All ratios | 17 | Benchmark comparison only; not deployed |
+| All ratios | 17 | Regression benchmark only |
 | Pace and regularity | 9 | Deployed regressor |
 
 **Baseline:** amount payable, days since previous purchase, prior purchase count, prior mean purchase value, and purchase count and spend over 90 days.
@@ -167,9 +168,9 @@ The available predictors plus these engineered groups:
 | Order composition | Discounts, taxes and shipping, margin, value per line, lines per invoice |
 | Calendar | Month and day of week, encoded as sine and cosine |
 
-### All ratios (benchmark only)
+### All ratios
 
-The baseline plus 11 features: frequency trend, spending trend, order value and basket, discounts and fees, and pace and regularity. This 17-input view is used only for model comparisons, not in the deployed models. The deployed classifier uses `All engineered` (69 inputs), and the deployed regressor uses `Pace and regularity` (9 inputs).
+The baseline plus 11 features: frequency trend, spending trend, order value and basket, discounts and fees, and pace and regularity.
 
 ### Pace and regularity
 
@@ -179,29 +180,7 @@ The baseline plus three features:
 - `prior_spend_per_tenure_day`: `prior_total_spend / max(customer_tenure_days, 1)`
 - `has_gap_history`: 1 if `prior_mean_gap_days` is available, otherwise 0
 
-Ratio denominators are floored at 1 to avoid division by zero.## 6. Feature engineering
-
-`python main.py feature` applies the same row-wise function to the cleaned training and test data, so both get identical features.
-
-- IDs, raw dates, targets and `random_noise` are excluded from model inputs
-- Calendar features are derived from the purchase date
-
-We compare these feature views:
-
-| View | Inputs | Used for |
-|---|---:|---|
-| Baseline | 6 | Both tasks, as reference |
-| All engineered | 69 | Classification |
-| All ratios | 17 | Benchmark only; not deployed |
-| Pace and regularity | 9 | Regression |
-
-**Baseline:** amount payable, days since previous purchase, prior purchase count, prior mean purchase value, and purchase count and spend over 90 days.
-
-**Pace and regularity** adds three features to the baseline:
-
-- `relative_gap_variability`: `prior_std_gap_days / max(prior_mean_gap_days, 1)`
-- `prior_spend_per_tenure_day`: `prior_total_spend / max(customer_tenure_days, 1)`
-- `has_gap_history`: 1 if `prior_mean_gap_days` is available, otherwise 0
+Ratio denominators are floored at 1 to avoid division by zero.
 
 ## 7. Preprocessing
 
@@ -297,12 +276,3 @@ notebooks/              data audit, model selection, categorical ablation
 outputs/                predictions and explanations
 src/                    pipeline code
 ```
-=======
-For Extra Trees, the final nine-input view reduces baseline RMSE by about 4.98% and improves RMSE in all three periods. It contains the six baseline variables, two engineered ratios (gap variability and historical spending per tenure day), and one history-availability indicator. This supports that feature set, without isolating each ratio's contribution or establishing independent test performance. The deployed models remain Logistic Regression and Extra Trees.
-
-## Dependencies
-
-`requirements.txt` lists the 10 direct dependencies needed by the pipeline and notebook commands, pinned to the validated versions. `requirements-lock.txt` keeps their 59 required packages from the tested Windows/Python 3.12 environment, including indirect dependencies. Both retain the existing numerical-library versions; the lock no longer includes unrelated packages from the larger development environment. pip resolves any additional platform-specific dependencies on macOS/Linux automatically.
-
-JupyterLab, matplotlib, seaborn and reportlab are not required by the current code. Notebook execution through `python -m jupyter nbconvert` remains supported; a JupyterLab browser interface is optional and is not included in the required environment. The lock is a tested Windows snapshot, not proof of a clean installation on every platform.
->>>>>>> 575ac7a5053840306d7d1b713c41afcd00e940c3
