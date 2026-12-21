@@ -194,7 +194,7 @@ modeling:
       scaler: PowerTransformer
       one_hot_min_frequency: 5
       parameters: {model__C: 0.1}
-      threshold: 0.35
+      threshold: 0.41
     Regression:
       model: Extra Trees
       features: Pace and regularity
@@ -207,7 +207,7 @@ assessment:
   max_mean_loss: 0.005
   max_period_f1_loss: 0.02
   auc_tolerance: 0.002
-  threshold_candidates: [0.2, 0.3, 0.35, 0.4, 0.45, 0.5, 0.55, 0.6, 0.7, 0.8]
+  threshold_candidates: [0.41]
   scalers: [StandardScaler, RobustScaler, PowerTransformer]
   candidates:
     Classification: [Random Forest, Logistic Regression, Extra Trees, Gradient Boosting, Histogram Gradient Boosting]

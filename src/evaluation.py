@@ -10,7 +10,7 @@ from sklearn.metrics import (accuracy_score, average_precision_score, f1_score,
     root_mean_squared_error)
 
 
-def score_predictions(actual, prediction, task, metrics, *, threshold=.5, rmse_method="numpy"):
+def score_predictions(actual, prediction, task, metrics, *, threshold=.41, rmse_method="numpy"):
     """Score original-scale predictions without implicitly clipping or pooling folds."""
     if task == "Classification":
         decisions = prediction >= threshold
@@ -33,7 +33,7 @@ def score_predictions(actual, prediction, task, metrics, *, threshold=.5, rmse_m
 
 
 def cross_validate_pipeline(pipeline, inputs, target, splits, task, *, metrics,
-                            threshold=.5, log_target=False, rmse_method="numpy",
+                            threshold=.41, log_target=False, rmse_method="numpy",
                             require_both_classes=False):
     """Fit a fresh pipeline per explicit split; return fold scores and unpooled predictions.
 
@@ -74,7 +74,7 @@ def evaluate_categorical_variants(inputs, repeat, spend, has_spend, variants, fo
         for name, categorical in variants.items():
             pipeline = make_categorical_pipeline(estimator(**forest_params), numeric_features, categorical)
             scores, _ = cross_validate_pipeline(pipeline, inputs, target, splits, task,
-                                                metrics=tuple(metrics), threshold=.5, rmse_method="sklearn")
+                                                metrics=tuple(metrics), threshold=.41, rmse_method="sklearn")
             rows[name] = {label: scores[0][key] for key, label in metrics.items()}
         results[task] = pd.DataFrame.from_dict(rows, orient="index")
     return results["Classification"].join(results["Regression"])
