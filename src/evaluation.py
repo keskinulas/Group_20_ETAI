@@ -1,4 +1,4 @@
-"""In-memory evaluation helpers for the categorical exploration notebook."""
+"""Score repeat purchases and spending in the model selection and categorical notebooks."""
 
 import numpy as np
 import pandas as pd
@@ -11,7 +11,12 @@ from sklearn.metrics import (accuracy_score, average_precision_score, f1_score,
 
 
 def score_predictions(actual, prediction, task, metrics, *, threshold=.41, rmse_method="numpy"):
-    """Score original-scale predictions without implicitly clipping or pooling folds."""
+    """Return the requested metrics for one set of predictions.
+
+    ROC AUC and average precision use probabilities to rank purchases.
+    Accuracy, F1, precision and recall use the cutoff to decide who returns.
+    We score spending in euros so MAE and RMSE reflect the size of the errors.
+    """
     if task == "Classification":
         decisions = prediction >= threshold
         scorers = {
@@ -26,6 +31,7 @@ def score_predictions(actual, prediction, task, metrics, *, threshold=.41, rmse_
         scorers = {
             "mae": lambda: mean_absolute_error(actual, prediction),
             "r2": lambda: r2_score(actual, prediction),
+            # Both notebooks request scikit-learn RMSE. NumPy is the fallback.
             "rmse": lambda: (root_mean_squared_error(actual, prediction) if rmse_method == "sklearn"
                              else float(np.sqrt(np.mean((actual.to_numpy() - prediction) ** 2)))),
         }
@@ -35,10 +41,14 @@ def score_predictions(actual, prediction, task, metrics, *, threshold=.41, rmse_
 def cross_validate_pipeline(pipeline, inputs, target, splits, task, *, metrics,
                             threshold=.41, log_target=False, rmse_method="numpy",
                             require_both_classes=False):
-    """Fit a fresh pipeline per explicit split; return fold scores and unpooled predictions.
+    """Return scores and pairs of actual values and predictions for each fold.
 
-    Eligibility and split boundaries belong to the caller. Only the historical log
-    protocol applies expm1 followed by clipping; direct predictions stay unchanged.
+    The caller selects eligible rows and splits them by date or customer.
+    Keeping predictions separate lets us compare periods and customer groups
+    without fitting the models again.
+
+    Both notebooks fit spending in euros. The optional log_target path fits
+    log1p amounts, reverses the transform with expm1 and clips negatives to zero.
     """
     rows, outputs = [], []
     for number, (a, b) in enumerate(splits, 1):
@@ -46,6 +56,8 @@ def cross_validate_pipeline(pipeline, inputs, target, splits, task, *, metrics,
         if require_both_classes and (actual_train.nunique() != 2 or actual.nunique() != 2):
             raise ValueError(f"Fold {number} needs both classes in train and validation.")
         fit_target = np.log1p(actual_train) if log_target else actual_train
+        # Start fresh so each fold learns preprocessing and model parameters
+        # from its own training rows alone.
         model = clone(pipeline).fit(inputs.iloc[a], fit_target)
         prediction = (model.predict_proba(inputs.iloc[b])[:, 1] if task == "Classification"
                       else model.predict(inputs.iloc[b]))
@@ -61,7 +73,12 @@ def cross_validate_pipeline(pipeline, inputs, target, splits, task, *, metrics,
 
 def evaluate_categorical_variants(inputs, repeat, spend, has_spend, variants, forest_params,
                                   numeric_features, fitting, validating):
-    """The categorical notebook's original paired variants, on its supplied masks."""
+    """Compare Random Forest feature sets on the same purchases for each task.
+
+    Classification uses all purchases in the split. For spending, has_spend
+    selects customers who returned and whose spending we observed, regardless
+    of the classifier's prediction.
+    """
     results = {}
     for task, estimator, target, mask, metrics in (
         ("Classification", RandomForestClassifier, repeat, pd.Series(True, index=inputs.index),

@@ -1,4 +1,4 @@
-"""Purchase features and model candidates shared by the modeling notebook."""
+"""Build unfitted pipelines for the notebook comparisons and final training."""
 
 from sklearn.ensemble import (
     ExtraTreesClassifier, ExtraTreesRegressor,
@@ -20,9 +20,11 @@ import numpy as np
 
 
 def make_numeric_scaler(name: str, seed: int) -> TransformerMixin:
+    """Return the requested numeric transformer before fitting it to the training rows."""
     if name == "RobustScaler":
         return RobustScaler(quantile_range=(25.0, 75.0))
     if name == "PowerTransformer":
+        # Yeo-Johnson can reduce skew even when values include zeros or negatives.
         return PowerTransformer(method="yeo-johnson", standardize=True)
     if name == "QuantileTransformer":
         return QuantileTransformer(
@@ -52,6 +54,11 @@ def make_pipeline(
     seed: int,
     dense_one_hot: bool = True,
 ) -> Pipeline:
+    """Build an unfitted pipeline for the engineered features.
+
+    We fill numeric gaps with medians before scaling. For categorical fields,
+    we use the most frequent training value before one-hot encoding.
+    """
     transformers = []
     if numeric_columns:
         numeric_transformer = Pipeline(
@@ -72,6 +79,7 @@ def make_pipeline(
                         ("imputer", SimpleImputer(strategy="most_frequent")),
                         (
                             "encoder",
+                            # Pool rare categories. Unseen values get zeros for this field.
                             OneHotEncoder(
                                 handle_unknown="ignore",
                                 min_frequency=min_frequency,
@@ -95,7 +103,7 @@ def make_pipeline(
 
 
 def make_model(task, name, config):
-    """Construct one candidate, preserving the original pipeline step names."""
+    """Return an unfitted classifier or regressor for the numeric feature sets."""
     settings = config["modeling"]
     classes = {
         "Classification": {
@@ -114,7 +122,9 @@ def make_model(task, name, config):
     }
     estimator = classes[task][name](random_state=config["seed"], **settings["parameters"].get(name, {}))
     steps = []
+    # Histogram Gradient Boosting handles missing values directly.
     if name != "Histogram Gradient Boosting":
+        # Keep track of missing values such as recency on a first purchase.
         steps.append(("imputer", SimpleImputer(strategy="median", add_indicator=True)))
     if name == "Logistic Regression":
         steps.append(("scaler", PowerTransformer(method="yeo-johnson")))
@@ -122,7 +132,11 @@ def make_model(task, name, config):
 
 
 def build_selected_model(purchases, task, config):
-    """Return the configured feature matrix and unfitted selected pipeline."""
+    """Return the purchase features and unfitted pipeline selected for this task.
+
+    The classifier uses both numeric and categorical fields. The spending
+    model uses the same numeric pipeline we tested in the notebook.
+    """
     choice = config["modeling"]["selected"][task]
     inputs = build_selected_features(purchases, task, config)
     if choice["features"] == "All engineered":
@@ -141,12 +155,16 @@ def build_selected_model(purchases, task, config):
         )
     else:
         model = make_model(task, choice["model"], config)
+    # The selected settings take precedence over the model defaults.
     return inputs, model.set_params(**choice["parameters"])
 
 
-# Preserve imports used by earlier external scripts; production uses the public builders.
 def make_categorical_pipeline(estimator, numeric_features, categorical_features):
-    """Preserve the categorical ablation's indicator imputation and absence of scaling."""
+    """Build an unfitted pipeline for the categorical comparison.
+
+    All variants use the same unscaled numeric inputs and missing indicators.
+    The notebook marks missing categories before we encode them.
+    """
     transformers = [("numeric", SimpleImputer(strategy="median", add_indicator=True), numeric_features)]
     if categorical_features:
         transformers.append(("categorical", OneHotEncoder(handle_unknown="ignore"), categorical_features))

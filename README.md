@@ -52,13 +52,10 @@ python -m pip install -r requirements-lock.txt
 
 ### macOS / Linux
 
-`pywinpty` is Windows-only, so we filter it out.
-
 ```bash
 python3.12 -m venv .venv
 source .venv/bin/activate
-grep -vi '^pywinpty==' requirements-lock.txt > .venv/requirements-local.txt
-python -m pip install -r .venv/requirements-local.txt
+python -m pip install -r requirements-lock.txt
 ```
 
 ## 3. Usage
@@ -105,7 +102,7 @@ Raw files live in `data/raw/` and are never overwritten. Each row is one purchas
 
 | File | Contents |
 |---|---|
-| `train.csv` | 6,534 purchases with both targets |
+| `train.csv` | 6,534 purchase rows with two target columns |
 | `test.csv` | 986 later purchases without targets |
 | `clientes.csv` | Customer data, joined on `customer_id` |
 | `sample_submission.csv` | Kaggle submission format |
@@ -150,7 +147,7 @@ IDs, raw dates, targets and `random_noise` are excluded from model inputs.
 |---|---:|---|
 | Baseline | 6 | Both tasks, as reference |
 | All engineered | 69 | Deployed classifier |
-| All ratios | 17 | Regression benchmark only |
+| All ratios | 17 | Classification and regression benchmarks |
 | Pace and regularity | 9 | Deployed regressor |
 
 **Baseline:** amount payable, days since previous purchase, prior purchase count, prior mean purchase value, and purchase count and spend over 90 days.
@@ -212,28 +209,29 @@ We split by time into three consecutive validation windows with an expanding tra
 | 2022-07-13 to 2023-06-17 | 4,424 | 644 | 2,361 | 301 |
 | 2023-06-17 to 2025-02-16 | 5,024 | 1,298 | 2,656 | 694 |
 
-Scores are the unweighted mean of the three windows.
+Development scores are the unweighted mean of the three windows. We also used five-fold GroupKFold to check performance on held-out customers.
 
 The final models are refitted on all eligible training rows. Test purchases start 98 days after the last training purchase, and each test row is predicted without using any other test row.
 
 ## 9. Classification
 
-Threshold-dependent metrics use 0.41.
+We used a fixed cutoff of 0.41 for all classifiers. The table shows the baseline and 17-input benchmarks alongside the deployed 69-input model.
 
 | Model | Features | ROC AUC | Avg. precision | Accuracy | F1 | Precision | Recall |
 |---|---|---:|---:|---:|---:|---:|---:|
 | Random Forest | Baseline | 0.7763 | 0.8195 | 0.6557 | 0.7346 | 0.6277 | 0.8874 |
-| Random Forest | All | 0.8009 | 0.8402 | 0.6892 | 0.7488 | 0.6611 | 0.8649 |
+| Random Forest | All ratios | 0.7924 | 0.8293 | 0.6858 | 0.7488 | 0.6557 | 0.8739 |
 | Logistic Regression | Baseline | 0.7807 | 0.8247 | 0.6459 | 0.7340 | 0.6163 | 0.9092 |
-| **Logistic Regression** | **All** | **0.8016** | **0.8435** | **0.7083** | **0.7464** | **0.6982** | **0.8029** |
+| Logistic Regression | All ratios | 0.8037 | 0.8439 | 0.6843 | 0.7482 | 0.6545 | 0.8749 |
+| **Logistic Regression** | **All engineered** | **0.8016** | **0.8435** | **0.7083** | **0.7464** | **0.6982** | **0.8029** |
 | Extra Trees | Baseline | 0.7829 | 0.8282 | 0.6294 | 0.7298 | 0.6014 | 0.9314 |
-| Extra Trees | All | 0.8068 | 0.8452 | 0.6946 | 0.7526 | 0.6657 | 0.8672 |
-| Gradient Boosting | Baseline | 0.7730 | 0.8159 | 0.6614 | 0.7375 | 0.6326 | 0.8854 |
-| Gradient Boosting | All | 0.7826 | 0.8274 | 0.6897 | 0.7349 | 0.6741 | 0.8090 |
-| Hist. Gradient Boosting | Baseline | 0.7679 | 0.8096 | 0.6753 | 0.7423 | 0.6477 | 0.8703 |
-| Hist. Gradient Boosting | All | 0.7810 | 0.8262 | 0.6944 | 0.7357 | 0.6834 | 0.7975 |
+| Extra Trees | All ratios | 0.7992 | 0.8370 | 0.6828 | 0.7486 | 0.6518 | 0.8803 |
+| Gradient Boosting | Baseline | 0.7727 | 0.8158 | 0.6614 | 0.7375 | 0.6326 | 0.8854 |
+| Gradient Boosting | All ratios | 0.7794 | 0.8246 | 0.6771 | 0.7353 | 0.6571 | 0.8364 |
+| Hist. Gradient Boosting | Baseline | 0.7684 | 0.8101 | 0.6756 | 0.7426 | 0.6479 | 0.8709 |
+| Hist. Gradient Boosting | All ratios | 0.7728 | 0.8192 | 0.6760 | 0.7309 | 0.6594 | 0.8214 |
 
-The deployed Logistic Regression has the highest accuracy and precision. Extra Trees scores higher on ROC AUC, average precision, F1 and recall. Compared with its own baseline, Logistic Regression gains precision and accuracy but gives up recall (0.9092 to 0.8029).
+The deployed Logistic Regression has the highest accuracy and precision in this table. The 17-input version has slightly higher ROC AUC and F1.
 
 ## 10. Regression
 
@@ -248,15 +246,15 @@ The deployed Logistic Regression has the highest accuracy and precision. Extra T
 | Gradient Boosting | Baseline | 2,407.52 | 1,466.56 | 0.3447 |
 | Gradient Boosting | All ratios | 2,220.56 | 1,279.62 | 0.4463 |
 | Gradient Boosting | Pace and regularity | 2,231.81 | 1,301.36 | 0.4414 |
-| Hist. Gradient Boosting | Baseline | 2,494.79 | 1,527.46 | 0.2969 |
-| Hist. Gradient Boosting | All ratios | 2,255.93 | 1,320.07 | 0.4290 |
-| Hist. Gradient Boosting | Pace and regularity | 2,288.55 | 1,332.78 | 0.4103 |
+| Hist. Gradient Boosting | Baseline | 2,501.38 | 1,532.69 | 0.2925 |
+| Hist. Gradient Boosting | All ratios | 2,256.94 | 1,321.23 | 0.4284 |
+| Hist. Gradient Boosting | Pace and regularity | 2,290.64 | 1,333.46 | 0.4093 |
 
-Extra Trees with Pace and regularity has the lowest error and the highest R², so it is the deployed regressor.
+Extra Trees with Pace and regularity had the lowest RMSE before tuning and remains the deployed regressor. After tuning, Gradient Boosting achieved a lower RMSE (€2,126.27).
 
 ## 11. Explainability
 
-`python main.py explain` produces global permutation importance and local SHAP explanations.
+`python main.py explain --input examples/predict_one_existing_customer.json` produces global permutation importance and local SHAP explanations.
 
 - SHAP explains the classifier's log-odds and the conditional spend separately
 - It does not explain expected spend directly and does not show causal effects
